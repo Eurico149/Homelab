@@ -8,7 +8,9 @@
     journal_max_file_size: "50M"
     journal_retention: "14d"
 
-    vm_swappiness: 20
+    vm_swappiness: 10
+
+    grub_timeout: 1
 
     packages_present:
       - curl
@@ -73,6 +75,32 @@
           vm.swappiness = {{ vm_swappiness }}
       notify: Apply sysctl settings
 
+    - name: Check if GRUB is installed
+      ansible.builtin.stat:
+        path: /usr/sbin/update-grub
+      register: update_grub_bin
+
+    - name: Ensure GRUB drop-in directory exists
+      ansible.builtin.file:
+        path: /etc/default/grub.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      when: update_grub_bin.stat.exists
+
+    - name: Reduce GRUB menu timeout
+      ansible.builtin.copy:
+        dest: /etc/default/grub.d/99-timeout.cfg
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          GRUB_TIMEOUT_STYLE=menu
+          GRUB_TIMEOUT={{ grub_timeout }}
+      when: update_grub_bin.stat.exists
+      notify: Update GRUB config
+
     - name: Install standard packages
       ansible.builtin.apt:
         name: "{{ packages_present }}"
@@ -111,3 +139,7 @@
     - name: Apply sysctl settings
       ansible.builtin.command:
         cmd: sysctl -p /etc/sysctl.d/90-swappiness.conf
+
+    - name: Update GRUB config
+      ansible.builtin.command:
+        cmd: update-grub
