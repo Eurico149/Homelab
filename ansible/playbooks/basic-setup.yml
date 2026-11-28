@@ -8,6 +8,8 @@
     journal_max_file_size: "50M"
     journal_retention: "14d"
 
+    vm_swappiness: 20
+
     packages_present:
       - curl
       - wget
@@ -28,6 +30,7 @@
       - tcpdump
       - jq
       - unattended-upgrades
+      - python3
     packages_absent: []
 
     guest_agent_packages:
@@ -59,6 +62,16 @@
       notify:
         - Restart journald
         - Vacuum old journal files
+
+    - name: Reduce swap usage
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-swappiness.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          vm.swappiness = {{ vm_swappiness }}
+      notify: Apply sysctl settings
 
     - name: Install standard packages
       ansible.builtin.apt:
@@ -94,3 +107,7 @@
           journalctl
           --vacuum-size={{ journal_max_use }}
           --vacuum-time={{ journal_retention }}
+
+    - name: Apply sysctl settings
+      ansible.builtin.command:
+        cmd: sysctl -p /etc/sysctl.d/90-swappiness.conf
