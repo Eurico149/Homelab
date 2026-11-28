@@ -1,0 +1,96 @@
+---
+- name: Optimize this VM
+  hosts: local
+  become: true
+
+  vars:
+    journal_max_use: "200M"
+    journal_max_file_size: "50M"
+    journal_retention: "14d"
+
+    packages_present:
+      - curl
+      - wget
+      - ca-certificates
+      - vim
+      - git
+      - rsync
+      - unzip
+      - bash-completion
+      - tmux
+      - htop
+      - ncdu
+      - sysstat
+      - iotop
+      - lsof
+      - dnsutils
+      - mtr-tiny
+      - tcpdump
+      - jq
+      - unattended-upgrades
+    packages_absent: []
+
+    guest_agent_packages:
+      kvm: qemu-guest-agent
+      VMware: open-vm-tools
+
+  tasks:
+    - name: Ensure journald drop-in directory exists
+      ansible.builtin.file:
+        path: /etc/systemd/journald.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Limit journald disk usage and retention
+      ansible.builtin.copy:
+        dest: /etc/systemd/journald.conf.d/50-limits.conf
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Journal]
+          Compress=yes
+          SystemMaxUse={{ journal_max_use }}
+          RuntimeMaxUse={{ journal_max_use }}
+          SystemMaxFileSize={{ journal_max_file_size }}
+          MaxRetentionSec={{ journal_retention }}
+      notify:
+        - Restart journald
+        - Vacuum old journal files
+
+    - name: Install standard packages
+      ansible.builtin.apt:
+        name: "{{ packages_present }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install guest agent for the detected hypervisor
+      ansible.builtin.apt:
+        name: "{{ guest_agent_packages[ansible_facts['virtualization_type']] }}"
+        state: present
+      when:
+        - ansible_facts['virtualization_role'] == 'guest'
+        - ansible_facts['virtualization_type'] in guest_agent_packages
+
+    - name: Remove unwanted packages
+      ansible.builtin.apt:
+        name: "{{ packages_absent }}"
+        state: absent
+        purge: true
+      when: packages_absent | length > 0
+
+  handlers:
+    - name: Restart journald
+      ansible.builtin.systemd_service:
+        name: systemd-journald
+        state: restarted
+
+    - name: Vacuum old journal files
+      ansible.builtin.command:
+        cmd: >-
+          journalctl
+          --vacuum-size={{ journal_max_use }}
+          --vacuum-time={{ journal_retention }}
