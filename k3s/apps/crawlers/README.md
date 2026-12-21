@@ -18,8 +18,8 @@ Infrastructure for web scraping bots: Garage (S3-compatible object storage) for 
 | [`garage/`](garage/) | S3-compatible object storage. |
 | [`postgres/`](postgres/) | PostgreSQL database. |
 | [`network-policies/`](network-policies/) | Network rules that open the traffic the crawlers need. |
-| [`jobs/`](jobs/) | One CronJob per crawler, and the contract every crawler image follows. |
-| [`tests/`](tests/) | End-to-end smoke test Jobs. Not applied by Kustomize. |
+| [`jobs/`](jobs/) | One CronJob per crawler, the settings they share and the contract every crawler image follows. |
+| [`tests/`](tests/) | End-to-end smoke test Jobs. Not applied by Kustomize. They need the `crawler-env` ConfigMap from `jobs/`. |
 
 ## Rollout
 
@@ -32,6 +32,9 @@ Components are rolled out one at a time, checking each one before the next. `kus
 | 3 | `postgres` | `postgres`, tag `18.7` |
 | 4 | `network-policies` | |
 | 5 | `jobs` | each crawler image with its version tag |
+| 6 | Run the smoke tests in [`tests/`](tests/) (not added to `resources`) | |
+
+Step 5 adds the `crawler-env` ConfigMap, which the smoke tests read, so it comes before them. It can be applied before any real crawler exists: the example CronJob starts suspended and never runs. Add each crawler's image to `images` when its file is added.
 
 From step 1 on, the baseline's `default-deny-all` and `allow-dns` are in place, so pods in the namespace can only reach DNS. Garage and Postgres start and pass their health probes, and port-forward works, but no pod can connect to them until step 4 adds the project's own rules.
 

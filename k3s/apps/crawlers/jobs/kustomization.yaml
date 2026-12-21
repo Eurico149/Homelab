@@ -1,5 +1,16 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+labels:
+  - pairs:
+      app.kubernetes.io/component: crawler
+    includeSelectors: false
+
 resources:
+  - configmap.yaml
   - example-crawler.yaml
+
+patches:
+  - path: crawler-defaults-patch.yaml
+    target:
+      kind: CronJob
