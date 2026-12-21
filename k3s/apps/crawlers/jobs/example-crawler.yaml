@@ -1,0 +1,82 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: example-crawler
+  labels:
+    app.kubernetes.io/name: example-crawler
+    app.kubernetes.io/component: crawler
+spec:
+  schedule: "0 */6 * * *"
+  timeZone: "America/Recife"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  suspend: true
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: example-crawler
+            app.kubernetes.io/component: crawler
+        spec:
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: ghcr-pull
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: crawler
+              image: ghcr.io/REPLACE_GITHUB_USER/example-crawler
+              env:
+                - name: CRAWLER_NAME
+                  value: example-crawler
+                - name: S3_BUCKET
+                  value: raw
+                - name: AWS_ENDPOINT_URL
+                  value: http://garage:3900
+                - name: AWS_DEFAULT_REGION
+                  value: garage
+                - name: AWS_REGION
+                  value: garage
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: garage-secrets
+                      key: GARAGE_DEFAULT_ACCESS_KEY
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: garage-secrets
+                      key: GARAGE_DEFAULT_SECRET_KEY
+                - name: PGHOST
+                  value: postgres
+                - name: PGPORT
+                  value: "5432"
+                - name: PGDATABASE
+                  value: crawler
+                - name: PGUSER
+                  value: crawler
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-secrets
+                      key: POSTGRES_PASSWORD
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
