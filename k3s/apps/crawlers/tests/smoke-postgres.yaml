@@ -31,15 +31,10 @@ spec:
               DELETE FROM pages WHERE crawler = 'smoke-test';
               SQL
               echo "Postgres OK"
+          envFrom:
+            - configMapRef:
+                name: crawler-env
           env:
-            - name: PGHOST
-              value: postgres
-            - name: PGPORT
-              value: "5432"
-            - name: PGDATABASE
-              value: crawler
-            - name: PGUSER
-              value: crawler
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:

@@ -4,6 +4,8 @@ End-to-end smoke tests, run as one-off Jobs. They are not listed in any `kustomi
 
 The Jobs delete themselves 10 minutes after finishing (`ttlSecondsAfterFinished`), so read the logs before that. All of them are labeled `app.kubernetes.io/component: crawler`, so the NetworkPolicies treat them like a crawler.
 
+`smoke-s3.yaml` and `smoke-postgres.yaml` read the shared, non-secret settings (endpoints, bucket, region, database and user) from the `crawler-env` ConfigMap, which comes with [`../jobs/`](../jobs/). Apply the project with `jobs` in its `resources` before running them. Only the credentials come straight from the Secrets.
+
 | File | What it checks | Expected log |
 |------|----------------|--------------|
 | `smoke-s3.yaml` | Writes, lists and deletes an object in the `raw` bucket with the AWS CLI. | Ends with `S3 OK`. |
@@ -31,6 +33,7 @@ A `blocked` result only proves the policy works if the target is reachable witho
 
 - `garage` or `postgres` does not resolve: check the `allow-dns` policy from the `namespace-baseline` Component.
 - S3 signature errors: the region must be `garage`.
+- Pod stuck in `CreateContainerConfigError` with `configmap "crawler-env" not found`: `jobs` is not applied yet.
 
 ## Image tags
 

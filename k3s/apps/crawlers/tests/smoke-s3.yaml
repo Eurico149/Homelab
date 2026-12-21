@@ -29,11 +29,10 @@ spec:
               aws s3 ls s3://raw/smoke-test/
               aws s3 rm s3://raw/smoke-test/hello.txt
               echo "S3 OK"
+          envFrom:
+            - configMapRef:
+                name: crawler-env
           env:
-            - name: AWS_ENDPOINT_URL
-              value: http://garage:3900
-            - name: AWS_DEFAULT_REGION
-              value: garage
             - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
