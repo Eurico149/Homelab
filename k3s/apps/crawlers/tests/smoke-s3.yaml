@@ -1,0 +1,46 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: smoke-s3-
+  namespace: crawlers
+  labels:
+    app.kubernetes.io/name: smoke-s3
+    app.kubernetes.io/component: crawler
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smoke-s3
+        app.kubernetes.io/component: crawler
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: aws
+          image: amazon/aws-cli:2.44.6
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              aws configure set default.s3.addressing_style path
+              echo "smoke test $(date -u +%FT%TZ)" > /tmp/hello.txt
+              aws s3 cp /tmp/hello.txt s3://raw/smoke-test/hello.txt
+              aws s3 ls s3://raw/smoke-test/
+              aws s3 rm s3://raw/smoke-test/hello.txt
+              echo "S3 OK"
+          env:
+            - name: AWS_ENDPOINT_URL
+              value: http://garage:3900
+            - name: AWS_DEFAULT_REGION
+              value: garage
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: garage-secrets
+                  key: GARAGE_DEFAULT_ACCESS_KEY
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: garage-secrets
+                  key: GARAGE_DEFAULT_SECRET_KEY

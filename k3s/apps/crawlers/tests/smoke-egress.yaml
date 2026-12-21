@@ -1,0 +1,40 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: smoke-egress-
+  namespace: crawlers
+  labels:
+    app.kubernetes.io/name: smoke-egress
+    app.kubernetes.io/component: crawler
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smoke-egress
+        app.kubernetes.io/component: crawler
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: curl
+          image: curlimages/curl:8.24.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -u
+              echo "1) Internet https://example.com (expected: 200)"
+              curl -sS -o /dev/null -w '%{http_code}\n' -m 10 https://example.com || echo "FAIL"
+              echo "2) Private network $LAN_TEST_URL (expected: blocked)"
+              curl -sS -o /dev/null -m 5 "$LAN_TEST_URL" && echo "NOT BLOCKED" || echo "blocked"
+              echo "3) k3s API https://$NODE_IP:6443 (expected: blocked)"
+              curl -sSk -o /dev/null -m 5 "https://$NODE_IP:6443" && echo "NOT BLOCKED" || echo "blocked"
+              echo "4) Garage admin garage:3903 (expected: blocked)"
+              curl -sS -o /dev/null -m 5 http://garage:3903 && echo "NOT BLOCKED" || echo "blocked"
+          env:
+            - name: LAN_TEST_URL
+              value: REPLACE_LAN_TEST_URL
+            - name: NODE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
