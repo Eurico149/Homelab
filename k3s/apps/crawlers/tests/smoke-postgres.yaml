@@ -26,7 +26,7 @@ spec:
               psql -v ON_ERROR_STOP=1 <<'SQL'
               INSERT INTO pages (crawler, url, data)
               VALUES ('smoke-test', 'https://example.com/smoke', '{"ok": true}')
-              ON CONFLICT (url_hash) DO UPDATE SET fetched_at = now()
+              ON CONFLICT (crawler, url_hash) DO UPDATE SET fetched_at = now()
               RETURNING id, url_hash;
               DELETE FROM pages WHERE crawler = 'smoke-test';
               SQL

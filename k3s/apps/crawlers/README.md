@@ -5,7 +5,7 @@ Infrastructure for web scraping bots: Garage (S3-compatible object storage) for 
 ## How it works
 
 1. A CronJob starts a Job on its schedule, or a Job is started by hand from the CronJob.
-2. The crawler pod downloads pages, stores the raw HTML in the Garage bucket `raw` and upserts one row per URL in the Postgres table `pages`, with the object key.
+2. The crawler pod downloads pages, stores the raw HTML in the Garage bucket `raw` and upserts one row per crawler and URL in the Postgres table `pages`, with the object key.
 3. The pod exits and the Job ends as `Complete` or `Failed`.
 
 ## Files

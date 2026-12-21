@@ -17,7 +17,7 @@ PostgreSQL 18 for structured crawler data. Each crawled URL is one row in the `p
 - **Database and user.** On first start the image creates the `crawler` database and the `crawler` user, with the password from `postgres-secrets`. This user is a superuser.
 - **Data directory.** Since the 18 images, `PGDATA` is `/var/lib/postgresql/18/docker`, so the volume is mounted at `/var/lib/postgresql`. Do not mount it at the old `/var/lib/postgresql/data` path.
 - **`init.sql` runs only once**, when the data directory is empty. Later schema changes need migrations. Editing the file afterwards changes nothing in the database, but restarts the pod because the ConfigMap hash changes.
-- **`url_hash`.** A generated `md5(url)` column with a unique constraint, used to deduplicate URLs (long URLs do not fit in a btree index). md5 is used only for deduplication, not for security.
+- **`url_hash`.** A generated `md5(url)` column, used to deduplicate URLs (long URLs do not fit in a btree index). The unique constraint is on `(crawler, url_hash)`, so each crawler keeps its own row for a URL and two crawlers fetching the same page do not overwrite each other. md5 is used only for deduplication, not for security.
 - **`/dev/shm`.** A 256Mi in-memory volume, since the container runtime's default (64Mi) is too small for some queries. It counts toward the pod's memory limit.
 - **`Recreate` strategy.** Two Postgres instances must never run on the same data directory.
 

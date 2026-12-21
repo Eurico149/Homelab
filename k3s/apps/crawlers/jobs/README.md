@@ -101,12 +101,12 @@ Every crawler is a container image that follows these rules.
 
 ### Postgres
 
-One row per URL in the `pages` table, written with an upsert:
+One row per crawler and URL in the `pages` table, written with an upsert:
 
 ```sql
 INSERT INTO pages (crawler, url, object_key, status_code, data)
 VALUES (%s, %s, %s, %s, %s)
-ON CONFLICT (url_hash) DO UPDATE
+ON CONFLICT (crawler, url_hash) DO UPDATE
 SET object_key = EXCLUDED.object_key,
     status_code = EXCLUDED.status_code,
     data = EXCLUDED.data,
