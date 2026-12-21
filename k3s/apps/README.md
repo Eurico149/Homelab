@@ -21,16 +21,21 @@ One folder per project. The folder name is also the namespace name, and everythi
     └── service.yaml
 ```
 
-- The project's `kustomization.yaml` sets the namespace and common labels, pins image versions and lists the components.
+- The project's `kustomization.yaml` sets the namespace and common labels, includes the shared [`namespace-baseline`](../components/namespace-baseline/) Component, pins image versions and lists the components.
 - `secrets.example.yaml` holds placeholders only and is never applied by Kustomize.
 - Each component has its own folder. Its `kustomization.yaml` lists the component's files and turns config files (e.g. `garage.toml`, `init.sql`) into ConfigMaps with `configMapGenerator`.
 
 ## Adding a project
 
-1. Create `<project>/` with `kustomization.yaml` (namespace, labels, images) and `namespace.yaml`.
+1. Create `<project>/` with `kustomization.yaml` (namespace, labels, images) and `namespace.yaml`, and include the baseline:
+
+   ```yaml
+   components:
+     - ../../components/namespace-baseline
+   ```
 2. Add one subfolder per component, with one file per resource kind and config files kept as real files.
 3. Add `secrets.example.yaml` with placeholders and create the real Secrets by hand.
 4. Put each PVC on the right StorageClass for its data.
 5. Set `resources.requests` and `resources.limits` on every container.
-6. Add NetworkPolicies for the namespace.
+6. Add NetworkPolicies for the traffic the project needs. The baseline denies everything except DNS.
 7. Render, diff and apply (see [../README.md](../README.md)), check that the pods are healthy, then commit.

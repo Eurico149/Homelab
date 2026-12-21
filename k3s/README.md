@@ -7,6 +7,7 @@ Kubernetes manifests and cluster configuration for a k3s cluster. Everything tha
 | Path | Description |
 |------|-------------|
 | `apps/` | One folder per project, each mapped to a namespace. See [apps/README.md](apps/README.md). |
+| `components/` | Kustomize Components shared by projects, such as the baseline every namespace starts with. See [components/README.md](components/README.md). |
 | `cluster/` | Cluster-wide configuration not tied to a project: k3s config, Cilium CNI and StorageClasses. See [cluster/README.md](cluster/README.md). |
 
 ## Conventions
@@ -14,6 +15,7 @@ Kubernetes manifests and cluster configuration for a k3s cluster. Everything tha
 - **Kustomize everywhere.** Every folder with manifests has a `kustomization.yaml`. Kustomize is built into `kubectl`, so nothing extra needs to be installed.
 - **Small files.** One resource kind per file, named after the kind (`deployment.yaml`, `service.yaml`, `pvc.yaml`). If there are several of the same kind, use `<name>-<kind>.yaml`. Always the `.yaml` extension. Upstream manifests copied as-is (e.g. `local-path-hdd.yaml`) stay as a single file so they are easy to compare with new releases.
 - **Config files stay as files.** Files like `app.toml` or `init.sql` are kept as-is and turned into ConfigMaps by `configMapGenerator`. The generated name gets a content hash, so changing the file makes the Deployment roll out automatically. Old ConfigMaps are left behind and must be deleted by hand.
+- **Shared manifests as Components.** Manifests every project needs in the same form live in `components/` and are included with `components:`, never copied into each project.
 - **Pinned versions.** Image tags are set in the project's `kustomization.yaml` under `images`, never `latest`.
 - **Names.** Folders and resource names in English, lowercase, hyphenated.
 - **Labels.** Each resource sets `app.kubernetes.io/name` (also used in selectors) and `app.kubernetes.io/component`. The project's `kustomization.yaml` adds `app.kubernetes.io/part-of` and `app.kubernetes.io/managed-by` to everything.

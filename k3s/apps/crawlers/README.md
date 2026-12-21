@@ -12,13 +12,12 @@ Infrastructure for web scraping bots: Garage (S3-compatible object storage) for 
 
 | Path | Description |
 |------|-------------|
-| `kustomization.yaml` | Entry point. Sets the `crawlers` namespace and common labels, pins every image tag under `images` and lists the components to apply. |
+| `kustomization.yaml` | Entry point. Sets the `crawlers` namespace and common labels, includes the shared [`namespace-baseline`](../../components/namespace-baseline/) Component (default limits, default-deny and DNS rules), pins every image tag under `images` and lists the components to apply. |
 | `namespace.yaml` | The `crawlers` namespace. |
-| `limitrange.yaml` | Default CPU and memory requests/limits for containers that do not set their own, so a container without `resources` cannot take over the node. |
 | `secrets.example.yaml` | Template for the Secrets, with placeholders only. Not applied by Kustomize. |
 | [`garage/`](garage/) | S3-compatible object storage. |
 | [`postgres/`](postgres/) | PostgreSQL database. |
-| [`network-policies/`](network-policies/) | Default-deny network rules for the namespace. |
+| [`network-policies/`](network-policies/) | Network rules that open the traffic the crawlers need. |
 | [`jobs/`](jobs/) | One CronJob per crawler, and the contract every crawler image follows. |
 | [`tests/`](tests/) | End-to-end smoke test Jobs. Not applied by Kustomize. |
 
@@ -28,11 +27,13 @@ Components are rolled out one at a time, checking each one before the next. `kus
 
 | Step | Added to `resources` | Added to `images` |
 |------|----------------------|-------------------|
-| 1 | `namespace.yaml`, `limitrange.yaml` | |
+| 1 | `namespace.yaml` (the `namespace-baseline` Component is already in `components`) | |
 | 2 | `garage` | `dxflrs/garage`, tag `v2.6.0` |
 | 3 | `postgres` | `postgres`, tag `18.7` |
 | 4 | `network-policies` | |
 | 5 | `jobs` | each crawler image with its version tag |
+
+From step 1 on, the baseline's `default-deny-all` and `allow-dns` are in place, so pods in the namespace can only reach DNS. Garage and Postgres start and pass their health probes, and port-forward works, but no pod can connect to them until step 4 adds the project's own rules.
 
 Always apply from this folder, never from a component folder on its own: image tags only exist here, so a component applied alone would run untagged images.
 

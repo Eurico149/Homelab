@@ -29,7 +29,7 @@ A `blocked` result only proves the policy works if the target is reachable witho
 
 ## Troubleshooting
 
-- `garage` or `postgres` does not resolve: check the `allow-dns` policy.
+- `garage` or `postgres` does not resolve: check the `allow-dns` policy from the `namespace-baseline` Component.
 - S3 signature errors: the region must be `garage`.
 
 ## Image tags

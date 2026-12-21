@@ -9,6 +9,8 @@ labels:
       app.kubernetes.io/managed-by: kustomize
     includeSelectors: false
 
+components:
+  - ../../components/namespace-baseline
+
 resources:
   - namespace.yaml
-  - limitrange.yaml
