@@ -6,6 +6,7 @@ PostgreSQL 18 for structured crawler data. Each crawled URL is one row in the `p
 
 | File | Description |
 |------|-------------|
+| `kustomization.yaml` | Lists the files, generates the ConfigMap and sets the `app.kubernetes.io/name: postgres` and `app.kubernetes.io/component: database` labels on every resource, selector and pod template. |
 | `init.sql` | Creates the `pages` table and its indexes. Turned into the `postgres-init` ConfigMap and mounted in `/docker-entrypoint-initdb.d`. |
 | `pvc.yaml` | `postgres-data`: 10Gi on `local-path` (SSD). |
 | `deployment.yaml` | The PostgreSQL server. |

@@ -18,7 +18,7 @@ Kubernetes manifests and cluster configuration for a k3s cluster. Everything tha
 - **Shared manifests as Components.** Manifests every project needs in the same form live in `components/` and are included with `components:`, never copied into each project.
 - **Pinned versions.** Image tags are set in the project's `kustomization.yaml` under `images`, never `latest`.
 - **Names.** Folders and resource names in English, lowercase, hyphenated.
-- **Labels.** Each resource sets `app.kubernetes.io/name` (also used in selectors) and `app.kubernetes.io/component`. The project's `kustomization.yaml` adds `app.kubernetes.io/part-of` and `app.kubernetes.io/managed-by` to everything.
+- **Labels.** Each component's labels live in the component's `kustomization.yaml`, not in its manifests: `app.kubernetes.io/name` and `app.kubernetes.io/component` are declared once under `labels` with `includeSelectors: true`, so Kustomize adds them to every resource, to Deployment and Service selectors and to pod templates. A Deployment's selector cannot change after it is created, so changing these labels later means recreating the Deployment. The project's `kustomization.yaml` adds `app.kubernetes.io/part-of` and `app.kubernetes.io/managed-by` to everything, without touching selectors.
 - **PVCs in their own file.** With `reclaimPolicy: Delete`, deleting a PVC deletes its data, so PVCs live in `pvc.yaml` and are never removed together with a Deployment by mistake.
 
 ## Applying changes

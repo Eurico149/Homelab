@@ -23,7 +23,7 @@ One folder per project. The folder name is also the namespace name, and everythi
 
 - The project's `kustomization.yaml` sets the namespace and common labels, includes the shared [`namespace-baseline`](../components/namespace-baseline/) Component, pins image versions and lists the components.
 - `secrets.example.yaml` holds placeholders only and is never applied by Kustomize.
-- Each component has its own folder. Its `kustomization.yaml` lists the component's files and turns config files (e.g. `garage.toml`, `init.sql`) into ConfigMaps with `configMapGenerator`.
+- Each component has its own folder. Its `kustomization.yaml` declares the component's labels, lists its files and turns config files (e.g. `garage.toml`, `init.sql`) into ConfigMaps with `configMapGenerator`.
 
 ## Adding a project
 
@@ -33,7 +33,7 @@ One folder per project. The folder name is also the namespace name, and everythi
    components:
      - ../../components/namespace-baseline
    ```
-2. Add one subfolder per component, with one file per resource kind and config files kept as real files.
+2. Add one subfolder per component, with one file per resource kind, config files kept as real files and the component's labels declared in its `kustomization.yaml`.
 3. Add `secrets.example.yaml` with placeholders and create the real Secrets by hand.
 4. Put each PVC on the right StorageClass for its data.
 5. Set `resources.requests` and `resources.limits` on every container.

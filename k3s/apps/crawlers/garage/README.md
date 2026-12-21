@@ -6,6 +6,7 @@
 
 | File | Description |
 |------|-------------|
+| `kustomization.yaml` | Lists the files, generates the ConfigMap and sets the `app.kubernetes.io/name: garage` and `app.kubernetes.io/component: object-storage` labels on every resource, selector and pod template. |
 | `garage.toml` | Garage configuration. Turned into the `garage-config` ConfigMap by `configMapGenerator`. |
 | `meta-pvc.yaml` | `garage-meta`: 2Gi on `local-path` (SSD) for the metadata database. |
 | `data-pvc.yaml` | `garage-data`: 50Gi on `local-path-hdd` (HDD) for object data. local-path does not enforce the requested size. |

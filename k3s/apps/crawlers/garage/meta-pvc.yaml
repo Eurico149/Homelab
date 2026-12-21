@@ -2,9 +2,6 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: garage-meta
-  labels:
-    app.kubernetes.io/name: garage
-    app.kubernetes.io/component: object-storage
 spec:
   storageClassName: local-path
   accessModes: ["ReadWriteOnce"]
