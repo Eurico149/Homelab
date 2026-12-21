@@ -14,5 +14,16 @@ override.tf.json
 terraform.rc
 .terraform.tfstate.lock.info
 
+# Kubernetes
+*.secret.yaml
+secrets.yaml
+.env
+*.env
+kubeconfig*
+*.kubeconfig
+
+# Local context
+/context/
+
 # IDE
 .idea/
