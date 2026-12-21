@@ -16,11 +16,20 @@ terraform.rc
 
 # Kubernetes
 *.secret.yaml
+*.secret.yml
 secrets.yaml
+secrets.yml
 .env
 *.env
 kubeconfig*
 *.kubeconfig
+
+# Credentials
+.vault_pass*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
 
 # Local context
 /context/
