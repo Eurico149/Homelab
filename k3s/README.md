@@ -1,0 +1,40 @@
+# k3s
+
+Kubernetes manifests and cluster configuration for a k3s cluster. Everything that creates or configures the cluster lives here, so the cluster can be rebuilt from the repository.
+
+## Layout
+
+| Path | Description |
+|------|-------------|
+| `apps/` | One folder per project, each mapped to a namespace. See [apps/README.md](apps/README.md). |
+| `cluster/` | Cluster-wide configuration not tied to a project: k3s config, Cilium CNI and StorageClasses. See [cluster/README.md](cluster/README.md). |
+
+## Conventions
+
+- **Kustomize everywhere.** Every folder with manifests has a `kustomization.yaml`. Kustomize is built into `kubectl`, so nothing extra needs to be installed.
+- **Small files.** One resource kind per file, named after the kind (`deployment.yaml`, `service.yaml`, `pvc.yaml`). If there are several of the same kind, use `<name>-<kind>.yaml`. Always the `.yaml` extension. Upstream manifests copied as-is (e.g. `local-path-hdd.yaml`) stay as a single file so they are easy to compare with new releases.
+- **Config files stay as files.** Files like `app.toml` or `init.sql` are kept as-is and turned into ConfigMaps by `configMapGenerator`. The generated name gets a content hash, so changing the file makes the Deployment roll out automatically. Old ConfigMaps are left behind and must be deleted by hand.
+- **Pinned versions.** Image tags are set in the project's `kustomization.yaml` under `images`, never `latest`.
+- **Names.** Folders and resource names in English, lowercase, hyphenated.
+- **Labels.** Each resource sets `app.kubernetes.io/name` (also used in selectors) and `app.kubernetes.io/component`. The project's `kustomization.yaml` adds `app.kubernetes.io/part-of` and `app.kubernetes.io/managed-by` to everything.
+- **PVCs in their own file.** With `reclaimPolicy: Delete`, deleting a PVC deletes its data, so PVCs live in `pvc.yaml` and are never removed together with a Deployment by mistake.
+
+## Applying changes
+
+Run from this folder, in this order, where `<folder>` is a project root (e.g. `apps/crawlers`) or a cluster folder (e.g. `cluster/storage/local-path-hdd`). Never apply a project's component folder on its own: image tags only exist in the project root.
+
+1. `kubectl kustomize <folder>` renders the final YAML. Changes nothing.
+2. `kubectl diff -k <folder>` compares it with what is in the cluster. Changes nothing.
+3. `kubectl apply -k <folder> --server-side` applies it.
+
+- Always use `--server-side`, from the first apply on. Mixing it with client-side apply on the same resource can cause field manager conflicts.
+- `apply -k` does not delete resources removed from the repo. Delete those by hand.
+- **Never use `--prune`**: it deletes whatever is not in the repo, PVCs and their data included.
+- **Never run `kubectl delete -k apps/<project>`**: it deletes the whole namespace, PVCs and data included.
+- **Never use `--force-conflicts` or `--force`.** If an apply reports a field manager conflict, stop and find out which tool owns the field.
+
+## Secrets
+
+Secret values are never committed. Each project has a `secrets.example.yaml` with `REPLACE_*` placeholders that documents which Secrets and keys it needs, and its README lists them. That file is not referenced by any `kustomization.yaml`; the real Secrets are created by hand in the cluster.
+
+The kubeconfig and k3s tokens are never stored in this repository.

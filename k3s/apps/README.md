@@ -1,0 +1,36 @@
+# Apps
+
+One folder per project. The folder name is also the namespace name, and everything inside it is deployed to that namespace.
+
+| Folder | Description |
+|--------|-------------|
+| [`crawlers/`](crawlers/) | Web scraping bots: Garage (S3-compatible object storage), PostgreSQL and one CronJob per crawler. |
+
+## Project layout
+
+```
+<project>/
+├── kustomization.yaml
+├── namespace.yaml
+├── secrets.example.yaml
+└── <component>/
+    ├── kustomization.yaml
+    ├── <config file>
+    ├── pvc.yaml
+    ├── deployment.yaml
+    └── service.yaml
+```
+
+- The project's `kustomization.yaml` sets the namespace and common labels, pins image versions and lists the components.
+- `secrets.example.yaml` holds placeholders only and is never applied by Kustomize.
+- Each component has its own folder. Its `kustomization.yaml` lists the component's files and turns config files (e.g. `garage.toml`, `init.sql`) into ConfigMaps with `configMapGenerator`.
+
+## Adding a project
+
+1. Create `<project>/` with `kustomization.yaml` (namespace, labels, images) and `namespace.yaml`.
+2. Add one subfolder per component, with one file per resource kind and config files kept as real files.
+3. Add `secrets.example.yaml` with placeholders and create the real Secrets by hand.
+4. Put each PVC on the right StorageClass for its data.
+5. Set `resources.requests` and `resources.limits` on every container.
+6. Add NetworkPolicies for the namespace.
+7. Render, diff and apply (see [../README.md](../README.md)), check that the pods are healthy, then commit.
