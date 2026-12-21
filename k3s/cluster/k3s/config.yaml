@@ -1,0 +1,15 @@
+node-ip: REPLACE_NODE_IP
+tls-san:
+  - REPLACE_NODE_IP
+  - REPLACE_TLS_SAN_HOSTNAME
+
+cluster-init: true
+
+secrets-encryption: true
+
+flannel-backend: none
+disable-network-policy: true
+
+disable:
+  - traefik
+  - servicelb
