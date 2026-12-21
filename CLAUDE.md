@@ -7,7 +7,7 @@ Guidance for Claude Code when working in this repository.
 Infrastructure-as-code for a personal homelab. It holds everything needed to set up and rebuild the lab's machines and services:
 
 - `ansible/`: playbooks that configure hosts after the OS is installed.
-- `k3s/`: Kubernetes manifests (Kustomize) and cluster configuration. `apps/<project>/` is one namespace per project, `cluster/` holds cluster-wide config.
+- `k3s/`: Kubernetes manifests (Kustomize) and cluster configuration. `apps/<project>/` is one namespace per project, `components/` holds Kustomize Components shared by projects, `cluster/` holds cluster-wide config.
 - Planned: Terraform configurations and similar files, each in its own top-level folder.
 
 ## Local context
@@ -53,9 +53,8 @@ Everything in the repo is written in English: code, comments, variable names, do
   - Restart or reload services through handlers.
   - Keep playbooks idempotent: re-running one on a host already in the desired state must change nothing.
   - Run from `ansible/`: `ansible-playbook -i inventory.ini playbooks/<name>.yml`.
-- k3s (full conventions in `k3s/README.md`)
-  - One resource kind per file, config files via `configMapGenerator`, image tags pinned under the project's `images` (never `latest`) and checked against the official source (Docker Hub, GitHub releases).
-  - Apply a project from its root (`apps/<project>`), never a component folder alone: image tags only exist in the root `kustomization.yaml`.
+- k3s
+  - File conventions (layout, one resource kind per file, `configMapGenerator`, pinned image tags, labels, Components) and the apply workflow live only in `k3s/README.md`. Read and follow it before changing anything under `k3s/`.
   - Never write, print, read or commit Secret values. Only `secrets.example.yaml` with `REPLACE_*` placeholders goes in the repo, and it is never listed in a `kustomization.yaml`.
   - Commands that change the cluster (`kubectl apply/create/delete/patch/edit/scale/rollout`, `helm`) need the user's explicit OK for that exact command. Read-only commands (`kubectl kustomize/diff/get/describe/logs`) are fine, but never on Secrets.
   - Never use `kubectl apply --prune`, `kubectl delete -k`, `--force-conflicts` or `--force`.
