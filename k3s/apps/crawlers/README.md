@@ -6,6 +6,49 @@ Shared infrastructure for web scraping jobs: Garage (S3-compatible object storag
 
 This folder only holds what the jobs share. The Jobs and CronJobs themselves are kept outside this repository, written and applied by hand. They run in the `crawlers` namespace and use Garage and Postgres for storage.
 
+Every pod in the namespace gets, without declaring anything:
+
+- access to Garage (3900), Postgres (5432) and public internet addresses on any port, with the local network, the node and the Kubernetes API blocked (see [`network-policies/`](network-policies/));
+- no incoming connections from other pods;
+- no Kubernetes API token;
+- the `ghcr-pull` Secret to pull private images from GHCR;
+- default resources when it sets none (see [Resource budget](#resource-budget)).
+
+## Creating a job
+
+Load the `crawler-env` ConfigMap and the `crawler-credentials` Secret with `envFrom`. This example is only a reference, not a template:
+
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: my-job
+  namespace: crawlers
+spec:
+  schedule: "20 */6 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: main
+              image: ghcr.io/<user>/my-job:0.1.0
+              envFrom:
+                - configMapRef:
+                    name: crawler-env
+                - secretRef:
+                    name: crawler-credentials
+```
+
+The only technical requirements:
+
+- **Path-style S3 addressing.** There is no per-bucket DNS name inside the cluster, so S3 clients must use path-style requests. With boto3: `Config(s3={"addressing_style": "path"})`.
+- **Region `garage`.** Already set by `AWS_REGION` and `AWS_DEFAULT_REGION` in `crawler-env`. Any other region makes request signatures fail.
+- **Non-root user (recommended).** Declare a numeric `USER` in the image, so the job can run with `runAsNonRoot: true` and Kubernetes can check it.
+
+The `crawler` Postgres user is a superuser and the database starts empty, so each job creates its own tables. The default S3 key can create buckets once the manual step in [`garage/README.md`](garage/README.md#permissions-for-the-jobs) is done.
+
 ## Files
 
 | Path | Description |
@@ -35,6 +78,18 @@ Components are rolled out one at a time, checking each one before the next. `kus
 From step 1 on, the baseline's `default-deny-all` and `allow-dns` are in place, so pods in the namespace can only reach DNS. Garage and Postgres start and pass their health probes, and port-forward works, but no pod can connect to them until step 4 adds the project's own rules.
 
 Always apply from this folder, never from a component folder on its own: image tags only exist here, so a component applied alone would run untagged images.
+
+## Resource budget
+
+The goal is the least RAM, CPU and disk possible, without Garage or Postgres being killed for lack of memory. No container has a CPU limit: a container at its CPU limit only gets slower, so a cap gains nothing.
+
+| Container | CPU request | Memory request | Memory limit | Why |
+|-----------|-------------|----------------|--------------|-----|
+| Garage | 50m | 128Mi | 1Gi | `block_ram_buffer_max` is 64MiB and the metadata cache is the Linux page cache, which the kernel frees on its own. The limit sits well above the expected use. See [`garage/README.md`](garage/README.md). |
+| Postgres | 50m | 256Mi | 1536Mi | `shared_buffers` is 128MB and `max_connections` is 50. The rest of its cache is the page cache. The limit only guards against leaks. See [`postgres/README.md`](postgres/README.md). |
+| Defaults from the baseline LimitRange | 50m | 128Mi | 1Gi | For containers that set nothing, such as jobs. They also get an `ephemeral-storage` request of 64Mi and limit of 2Gi, so a job that keeps writing temporary files is evicted instead of filling the disk. See [`namespace-baseline`](../../components/namespace-baseline/README.md#default-resources). |
+
+The LimitRange fills in each value a container leaves unset, so Garage and Postgres also get the `ephemeral-storage` defaults. Both keep their data on PVCs, which do not count toward that limit, and Postgres's `/dev/shm` is in memory, so they stay far below it.
 
 ## Secrets
 
@@ -99,6 +154,6 @@ kubectl apply -k apps/crawlers --server-side
 
 - **No redundancy.** Single node, Garage with `replication_factor = 1` and one disk per kind of data. If the HDD fails, the objects are lost. If the SSD fails, the database and Garage's metadata are lost.
 - **`reclaimPolicy: Delete`.** Deleting a PVC deletes its data immediately.
-- **Shared credentials.** All crawlers use the same S3 key and the `crawler` Postgres user, which is a superuser.
+- **Shared credentials.** All jobs use the same S3 key and the `crawler` Postgres user, which is a superuser.
 - **Outbound IP.** Heavy scraping can get the cluster's public IP blocked by websites.
 - **Garage admin over plain HTTP.** Only reach it through port-forward, never expose it.
