@@ -28,7 +28,7 @@ Components are rolled out one at a time, checking each one before the next. `kus
 |------|----------------------|-------------------|
 | 1 | `namespace.yaml` and `configmap.yaml`, with `serviceaccount-patch.yaml` under `patches` (the `namespace-baseline` Component is already in `components`) | |
 | 2 | `garage` | `dxflrs/garage`, tag `v2.6.0` |
-| 3 | `postgres` | `postgres`, tag `18.7` |
+| 3 | `postgres` | `postgres`, tag `18.7-alpine` |
 | 4 | `network-policies` | |
 | 5 | Run the smoke tests in [`tests/`](tests/) (not added to `resources`) | |
 
