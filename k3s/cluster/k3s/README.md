@@ -31,3 +31,13 @@ On the node, as root:
    To get exactly the version above instead of the channel's current one, use `INSTALL_K3S_VERSION=v1.37.3+k3s1` in place of `INSTALL_K3S_CHANNEL=stable`.
 
 3. Install [Cilium](../cilium/README.md). The node stays `NotReady` until a CNI is running.
+
+## Backups
+
+With embedded etcd, k3s takes a snapshot of the datastore at 00:00 and 12:00 and keeps the last 5, in `/var/lib/rancher/k3s/server/db/snapshots` on the node. To be able to rebuild the cluster after losing the node or its disk:
+
+- Copy those snapshots off the node regularly. By default they sit on the same disk as the cluster.
+- Back up the server token, `/var/lib/rancher/k3s/server/token`, somewhere safe outside the repository. A snapshot can only be restored with the token that was in use when it was taken, because the token encrypts confidential data inside the datastore. Without it, the snapshots are unusable.
+- Snapshots hold the cluster's objects (Deployments, Secrets and so on), not the data inside volumes. Volume data needs its own backups.
+
+The token and the snapshots contain secrets: never commit them. Details in the [k3s backup docs](https://docs.k3s.io/datastore/backup-restore).
