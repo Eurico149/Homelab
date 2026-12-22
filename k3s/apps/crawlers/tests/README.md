@@ -4,7 +4,7 @@ End-to-end smoke tests, run as one-off Jobs. They are not listed in any `kustomi
 
 The Jobs delete themselves 10 minutes after finishing (`ttlSecondsAfterFinished`), so read the logs before that. A Job that ends as `Failed` means a check did not pass. All of them are labeled `app.kubernetes.io/component: crawler`, so the NetworkPolicies treat them like a crawler, and they run with the same hardening as a crawler (UID/GID 1000, non-root, all capabilities dropped, default seccomp profile).
 
-`smoke-s3.yaml` and `smoke-postgres.yaml` read the shared, non-secret settings (endpoints, bucket, region, database and user) from the `crawler-env` ConfigMap, which comes with [`../jobs/`](../jobs/). Apply the project with `jobs` in its `resources` before running them. Only the credentials come straight from the Secrets.
+`smoke-s3.yaml` and `smoke-postgres.yaml` read the shared, non-secret settings (endpoints, bucket, region, database and user) from the `crawler-env` ConfigMap, which must exist before they run. Only the credentials come straight from the Secrets.
 
 | File | What it checks | Expected log |
 |------|----------------|--------------|
@@ -37,7 +37,7 @@ Checks 3 and 4 make sure a crawler cannot reach the k3s API, directly on the nod
 
 - `garage` or `postgres` does not resolve: check the `allow-dns` policy from the `namespace-baseline` Component.
 - S3 signature errors: the region must be `garage`.
-- Pod stuck in `CreateContainerConfigError` with `configmap "crawler-env" not found`: `jobs` is not applied yet.
+- Pod stuck in `CreateContainerConfigError` with `configmap "crawler-env" not found`: the ConfigMap is not applied yet.
 
 ## Image tags
 

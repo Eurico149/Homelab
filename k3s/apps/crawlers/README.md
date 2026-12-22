@@ -1,12 +1,10 @@
 # crawlers
 
-Infrastructure for web scraping bots: Garage (S3-compatible object storage) for raw pages, PostgreSQL for structured data, and one CronJob per crawler. Everything runs in the `crawlers` namespace.
+Shared infrastructure for web scraping jobs: Garage (S3-compatible object storage) for raw files and PostgreSQL for structured data. Everything runs in the `crawlers` namespace.
 
 ## How it works
 
-1. A CronJob starts a Job on its schedule, or a Job is started by hand from the CronJob.
-2. The crawler pod downloads pages, stores the raw HTML in the Garage bucket `raw` and upserts one row per crawler and URL in the Postgres table `pages`, with the object key.
-3. The pod exits and the Job ends as `Complete` or `Failed`.
+This folder only holds what the jobs share. The Jobs and CronJobs themselves are kept outside this repository, written and applied by hand. They run in the `crawlers` namespace and use Garage and Postgres for storage.
 
 ## Files
 
@@ -17,9 +15,8 @@ Infrastructure for web scraping bots: Garage (S3-compatible object storage) for 
 | `secrets.example.yaml` | Template for the Secrets, with placeholders only. Not applied by Kustomize. |
 | [`garage/`](garage/) | S3-compatible object storage. |
 | [`postgres/`](postgres/) | PostgreSQL database. |
-| [`network-policies/`](network-policies/) | Network rules that open the traffic the crawlers need. |
-| [`jobs/`](jobs/) | One CronJob per crawler, the settings they share and the contract every crawler image follows. |
-| [`tests/`](tests/) | End-to-end smoke test Jobs. Not applied by Kustomize. They need the `crawler-env` ConfigMap from `jobs/`. |
+| [`network-policies/`](network-policies/) | Network rules that open the traffic the jobs need. |
+| [`tests/`](tests/) | End-to-end smoke test Jobs. Not applied by Kustomize. |
 
 ## Rollout
 
@@ -31,10 +28,7 @@ Components are rolled out one at a time, checking each one before the next. `kus
 | 2 | `garage` | `dxflrs/garage`, tag `v2.6.0` |
 | 3 | `postgres` | `postgres`, tag `18.7` |
 | 4 | `network-policies` | |
-| 5 | `jobs` | each crawler image with its version tag |
-| 6 | Run the smoke tests in [`tests/`](tests/) (not added to `resources`) | |
-
-Step 5 adds the `crawler-env` ConfigMap, which the smoke tests read, so it comes before them. It can be applied before any real crawler exists: the example CronJob starts suspended and never runs. Add each crawler's image to `images` when its file is added.
+| 5 | Run the smoke tests in [`tests/`](tests/) (not added to `resources`) | |
 
 From step 1 on, the baseline's `default-deny-all` and `allow-dns` are in place, so pods in the namespace can only reach DNS. Garage and Postgres start and pass their health probes, and port-forward works, but no pod can connect to them until step 4 adds the project's own rules.
 
@@ -46,7 +40,7 @@ Always apply from this folder, never from a component folder on its own: image t
 |--------|------|---------|
 | `garage-secrets` | `GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN`, `GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY` | Garage (all keys) and crawlers (the two `DEFAULT_*` keys, as S3 credentials) |
 | `postgres-secrets` | `POSTGRES_PASSWORD` | Postgres and crawlers |
-| `ghcr-pull` | `.dockerconfigjson` | Crawlers, to pull private images from GHCR. Created with `kubectl create secret docker-registry` (see [jobs/README.md](jobs/README.md)), so it is not in `secrets.example.yaml`. |
+| `ghcr-pull` | `.dockerconfigjson` | Jobs, to pull private images from GHCR. Created with `kubectl create secret docker-registry` (see [Image pull Secret](#image-pull-secret)), so it is not in `secrets.example.yaml`. |
 
 Generating the values:
 
@@ -64,6 +58,18 @@ To create `garage-secrets` and `postgres-secrets`:
 3. Apply it. Never save the filled-in version to disk or commit it.
 
 `secrets.example.yaml` is not listed in `kustomization.yaml` on purpose: `kubectl apply -k` would overwrite the real Secrets with the placeholders.
+
+### Image pull Secret
+
+Create a GitHub personal access token with only the `read:packages` permission and an expiration date. Then create the Secret, replacing `<github-user>`:
+
+```bash
+read -rs GHCR_TOKEN && kubectl create secret docker-registry ghcr-pull \
+  -n crawlers --docker-server=ghcr.io \
+  --docker-username=<github-user> --docker-password="$GHCR_TOKEN"; unset GHCR_TOKEN
+```
+
+`read -rs` reads the token without showing it and without saving it to the shell history. While `kubectl` runs, the token is briefly visible in the machine's process list.
 
 ## Apply
 

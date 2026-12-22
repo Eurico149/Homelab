@@ -4,7 +4,7 @@ One folder per project. The folder name is also the namespace name, and everythi
 
 | Folder | Description |
 |--------|-------------|
-| [`crawlers/`](crawlers/) | Web scraping bots: Garage (S3-compatible object storage), PostgreSQL and one CronJob per crawler. |
+| [`crawlers/`](crawlers/) | Shared infrastructure for web scraping jobs: Garage (S3-compatible object storage) and PostgreSQL. |
 
 ## Project layout
 
