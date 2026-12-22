@@ -36,6 +36,6 @@ One folder per project. The folder name is also the namespace name, and everythi
 2. Add one subfolder per component, with one file per resource kind, config files kept as real files and the component's labels declared in its `kustomization.yaml`.
 3. Add `secrets.example.yaml` with placeholders and create the real Secrets by hand.
 4. Put each PVC on the right StorageClass for its data.
-5. Set `resources.requests` and `resources.limits` on every container.
+5. Set `resources.requests` and a memory limit on every long-running container. A CPU limit is not needed: a container at its CPU limit only gets slower. Containers that set nothing get the baseline's defaults.
 6. Add NetworkPolicies for the traffic the project needs. The baseline denies everything except DNS.
 7. Render, diff and apply (see [../README.md](../README.md)), check that the pods are healthy, then commit.
