@@ -20,10 +20,11 @@
 - **Two disks.** Metadata (`metadata_dir`, LMDB) on SSD, object data (`data_dir`) on HDD.
 - **`garage.toml` settings:**
   - `replication_factor = 1`: a single copy of each object, no redundancy.
-  - `rpc_bind_addr` listens on IPv4 `0.0.0.0` because the cluster is IPv4-only, and `rpc_public_addr` is `127.0.0.1` because there are no other nodes.
+  - `rpc_bind_addr` and `rpc_public_addr` are `127.0.0.1`: with a single node, the RPC port (3901) is only used inside the pod, so it is not reachable from the network.
   - `s3_region = "garage"`: clients must use this region, otherwise request signatures fail.
   - `[admin]` enables the admin API and web UI on port 3903.
-- **Hardening.** Runs as UID/GID 1000, non-root, with all capabilities dropped and the default seccomp profile.
+- **Readiness.** The pod is ready when `GET /health` on the admin port returns 200, which Garage only does once the node can serve requests. The endpoint needs no token.
+- **Hardening.** Runs as UID/GID 1000, non-root, with a read-only root filesystem, all capabilities dropped and the default seccomp profile. Garage only writes to its two volumes.
 - **`Recreate` strategy.** The volumes are ReadWriteOnce, so the old pod must stop before the new one starts.
 - The image has no shell, so there is no terminal into the pod.
 
