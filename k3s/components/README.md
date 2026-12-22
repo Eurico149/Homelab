@@ -8,7 +8,7 @@ Use a Component for manifests that several projects need in exactly the same for
 
 | Folder | Description |
 |--------|-------------|
-| [`namespace-baseline/`](namespace-baseline/) | Default resource limits and default-deny network rules that every project namespace starts with. |
+| [`namespace-baseline/`](namespace-baseline/) | Default resource limits, default-deny network rules, no API token in pods and Pod Security warnings: the baseline every project namespace starts with. |
 
 ## Changing a Component
 

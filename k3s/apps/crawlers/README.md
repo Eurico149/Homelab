@@ -12,7 +12,7 @@ Infrastructure for web scraping bots: Garage (S3-compatible object storage) for 
 
 | Path | Description |
 |------|-------------|
-| `kustomization.yaml` | Entry point. Sets the `crawlers` namespace and common labels, includes the shared [`namespace-baseline`](../../components/namespace-baseline/) Component (default limits, default-deny and DNS rules), pins every image tag under `images` and lists the components to apply. |
+| `kustomization.yaml` | Entry point. Sets the `crawlers` namespace and common labels, includes the shared [`namespace-baseline`](../../components/namespace-baseline/) Component (default limits, default-deny and DNS rules, no API token in pods, Pod Security warnings), pins every image tag under `images` and lists the components to apply. |
 | `namespace.yaml` | The `crawlers` namespace. |
 | `secrets.example.yaml` | Template for the Secrets, with placeholders only. Not applied by Kustomize. |
 | [`garage/`](garage/) | S3-compatible object storage. |

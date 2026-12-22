@@ -5,3 +5,9 @@ resources:
   - limitrange.yaml
   - default-deny.yaml
   - allow-dns.yaml
+  - serviceaccount.yaml
+
+patches:
+  - path: pod-security-patch.yaml
+    target:
+      kind: Namespace
