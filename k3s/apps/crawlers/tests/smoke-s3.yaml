@@ -16,6 +16,12 @@ spec:
         app.kubernetes.io/component: crawler
     spec:
       restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: aws
           image: amazon/aws-cli:2.44.6
@@ -25,14 +31,20 @@ spec:
               set -eu
               aws configure set default.s3.addressing_style path
               echo "smoke test $(date -u +%FT%TZ)" > /tmp/hello.txt
-              aws s3 cp /tmp/hello.txt s3://raw/smoke-test/hello.txt
-              aws s3 ls s3://raw/smoke-test/
-              aws s3 rm s3://raw/smoke-test/hello.txt
+              aws s3 cp /tmp/hello.txt s3://$S3_BUCKET/smoke-test/hello.txt
+              aws s3 ls s3://$S3_BUCKET/smoke-test/
+              aws s3 rm s3://$S3_BUCKET/smoke-test/hello.txt
               echo "S3 OK"
           envFrom:
             - configMapRef:
                 name: crawler-env
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           env:
+            - name: HOME
+              value: /tmp
             - name: AWS_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:

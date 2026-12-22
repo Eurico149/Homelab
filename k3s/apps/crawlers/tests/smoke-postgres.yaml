@@ -16,6 +16,12 @@ spec:
         app.kubernetes.io/component: crawler
     spec:
       restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: psql
           image: postgres:18.7
@@ -34,6 +40,10 @@ spec:
           envFrom:
             - configMapRef:
                 name: crawler-env
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           env:
             - name: PGPASSWORD
               valueFrom:
