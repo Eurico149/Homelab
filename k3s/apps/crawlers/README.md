@@ -12,6 +12,8 @@ This folder only holds what the jobs share. The Jobs and CronJobs themselves are
 |------|-------------|
 | `kustomization.yaml` | Entry point. Sets the `crawlers` namespace and common labels, includes the shared [`namespace-baseline`](../../components/namespace-baseline/) Component (default limits, default-deny and DNS rules, no API token in pods, Pod Security warnings), pins every image tag under `images` and lists the components to apply. |
 | `namespace.yaml` | The `crawlers` namespace. |
+| `configmap.yaml` | `crawler-env`: the Garage and Postgres addresses, region, database and user, under the variable names S3 and Postgres libraries read on their own. Jobs load it with `envFrom`. |
+| `serviceaccount-patch.yaml` | Adds the `ghcr-pull` image pull Secret to the namespace's `default` ServiceAccount, which the baseline already creates without an API token. Every pod in the namespace can then pull private images from GHCR without declaring it. |
 | `secrets.example.yaml` | Template for the Secrets, with placeholders only. Not applied by Kustomize. |
 | [`garage/`](garage/) | S3-compatible object storage. |
 | [`postgres/`](postgres/) | PostgreSQL database. |
@@ -24,7 +26,7 @@ Components are rolled out one at a time, checking each one before the next. `kus
 
 | Step | Added to `resources` | Added to `images` |
 |------|----------------------|-------------------|
-| 1 | `namespace.yaml` (the `namespace-baseline` Component is already in `components`) | |
+| 1 | `namespace.yaml` and `configmap.yaml`, with `serviceaccount-patch.yaml` under `patches` (the `namespace-baseline` Component is already in `components`) | |
 | 2 | `garage` | `dxflrs/garage`, tag `v2.6.0` |
 | 3 | `postgres` | `postgres`, tag `18.7` |
 | 4 | `network-policies` | |
@@ -38,26 +40,38 @@ Always apply from this folder, never from a component folder on its own: image t
 
 | Secret | Keys | Used by |
 |--------|------|---------|
-| `garage-secrets` | `GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN`, `GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY` | Garage (all keys) and crawlers (the two `DEFAULT_*` keys, as S3 credentials) |
-| `postgres-secrets` | `POSTGRES_PASSWORD` | Postgres and crawlers |
-| `ghcr-pull` | `.dockerconfigjson` | Jobs, to pull private images from GHCR. Created with `kubectl create secret docker-registry` (see [Image pull Secret](#image-pull-secret)), so it is not in `secrets.example.yaml`. |
+| `garage-secrets` | `GARAGE_RPC_SECRET`, `GARAGE_ADMIN_TOKEN` | Garage |
+| `crawler-credentials` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `PGPASSWORD` | Jobs, with `envFrom`. Garage reads the two `AWS_*` keys as its default access key and Postgres reads `PGPASSWORD` as the `crawler` user's password, so each value lives in one place only. |
+| `ghcr-pull` | `.dockerconfigjson` | Every pod in the namespace, through the `default` ServiceAccount, to pull private images from GHCR. Created with `kubectl create secret docker-registry` (see [Image pull Secret](#image-pull-secret)), so it is not in `secrets.example.yaml`. Until it exists, public images still work. |
+
+The keys of `crawler-credentials` use the standard names that S3 and Postgres libraries read from the environment, so jobs need no extra configuration.
 
 Generating the values:
 
 | Key | Command | Format |
 |-----|---------|--------|
 | `GARAGE_RPC_SECRET` | `openssl rand -hex 32` | Must be 32 bytes, hex-encoded. |
-| `GARAGE_ADMIN_TOKEN`, `GARAGE_DEFAULT_SECRET_KEY` | `openssl rand -hex 32` | |
-| `GARAGE_DEFAULT_ACCESS_KEY` | `echo "GK$(openssl rand -hex 16)"` | Must start with `GK`. |
-| `POSTGRES_PASSWORD` | `openssl rand -hex 24` | |
+| `GARAGE_ADMIN_TOKEN`, `AWS_SECRET_ACCESS_KEY` | `openssl rand -hex 32` | |
+| `AWS_ACCESS_KEY_ID` | `echo "GK$(openssl rand -hex 16)"` | Must start with `GK`. |
+| `PGPASSWORD` | `openssl rand -hex 24` | |
 
-To create `garage-secrets` and `postgres-secrets`:
+To create `garage-secrets` and `crawler-credentials`:
 
 1. Paste `secrets.example.yaml` into your cluster UI or editor.
 2. Replace every `REPLACE_*` value.
 3. Apply it. Never save the filled-in version to disk or commit it.
 
 `secrets.example.yaml` is not listed in `kustomization.yaml` on purpose: `kubectl apply -k` would overwrite the real Secrets with the placeholders.
+
+### Migrating from the old Secrets
+
+Earlier versions kept the S3 key in `garage-secrets` (`GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY`) and the database password in `postgres-secrets` (`POSTGRES_PASSWORD`). If Garage or Postgres has already been started with those values, they are stored in Garage's metadata and in the database, and changing them in a Secret does not change them there.
+
+1. Create `crawler-credentials` with the same values: `AWS_ACCESS_KEY_ID` = `GARAGE_DEFAULT_ACCESS_KEY`, `AWS_SECRET_ACCESS_KEY` = `GARAGE_DEFAULT_SECRET_KEY`, `PGPASSWORD` = `POSTGRES_PASSWORD`. With different values, the jobs' S3 key and database password no longer match.
+2. Apply the project and check that Garage, Postgres and the smoke tests work.
+3. Delete `postgres-secrets` and the two `GARAGE_DEFAULT_*` keys from `garage-secrets` in your cluster UI.
+
+If neither has been started yet, just create the new Secrets from `secrets.example.yaml`.
 
 ### Image pull Secret
 

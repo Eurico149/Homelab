@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: crawler-env
+data:
+  AWS_ENDPOINT_URL: http://garage:3900
+  AWS_REGION: garage
+  AWS_DEFAULT_REGION: garage
+  PGHOST: postgres
+  PGPORT: "5432"
+  PGDATABASE: crawler
+  PGUSER: crawler

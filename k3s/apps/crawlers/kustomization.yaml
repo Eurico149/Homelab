@@ -14,3 +14,10 @@ components:
 
 resources:
   - namespace.yaml
+  - configmap.yaml
+
+patches:
+  - path: serviceaccount-patch.yaml
+    target:
+      kind: ServiceAccount
+      name: default
