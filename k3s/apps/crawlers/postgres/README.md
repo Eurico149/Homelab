@@ -20,7 +20,7 @@ PostgreSQL 18 for structured crawler data. Each crawled URL is one row in the `p
 - **`url_hash`.** A generated `md5(url)` column, used to deduplicate URLs (long URLs do not fit in a btree index). The unique constraint is on `(crawler, url_hash)`, so each crawler keeps its own row for a URL and two crawlers fetching the same page do not overwrite each other. md5 is used only for deduplication, not for security.
 - **`/dev/shm`.** A 256Mi in-memory volume, since the container runtime's default (64Mi) is too small for some queries. It counts toward the pod's memory limit.
 - **`Recreate` strategy.** Two Postgres instances must never run on the same data directory.
-- **Hardening.** The default seccomp profile, no privilege escalation and all capabilities dropped except the five the image's entrypoint needs: it starts as root to fix the data directory's ownership (`CHOWN`, `DAC_OVERRIDE`, `FOWNER`) and then switches to the `postgres` user (`SETUID`, `SETGID`). The server itself runs as UID 999 with no capabilities.
+- **Hardening.** Runs as the image's `postgres` user (UID/GID 999) from the start, non-root, with no privilege escalation, all capabilities dropped and the default seccomp profile. The image's entrypoint then skips its root-only steps (fixing ownership and switching users), so the volume must be writable by UID 999. local-path creates volume directories with mode `0777`, which is enough.
 
 ## Check
 
