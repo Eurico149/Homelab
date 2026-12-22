@@ -21,6 +21,16 @@ spec:
           env:
             - name: GARAGE_DEFAULT_BUCKET
               value: "raw"
+            - name: GARAGE_DEFAULT_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: crawler-credentials
+                  key: AWS_ACCESS_KEY_ID
+            - name: GARAGE_DEFAULT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: crawler-credentials
+                  key: AWS_SECRET_ACCESS_KEY
           envFrom:
             - secretRef:
                 name: garage-secrets
@@ -37,10 +47,9 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 50m
+              memory: 128Mi
             limits:
-              cpu: "1"
               memory: 1Gi
           securityContext:
             allowPrivilegeEscalation: false
