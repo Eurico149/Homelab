@@ -5,7 +5,6 @@ metadata:
   namespace: crawlers
   labels:
     app.kubernetes.io/name: smoke-egress
-    app.kubernetes.io/component: crawler
 spec:
   backoffLimit: 0
   ttlSecondsAfterFinished: 600
@@ -13,7 +12,6 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: smoke-egress
-        app.kubernetes.io/component: crawler
     spec:
       restartPolicy: Never
       securityContext:
@@ -43,13 +41,15 @@ spec:
               }
               echo "1) Internet https://example.com (expected: 200)"
               expect_open https://example.com
-              echo "2) Private network $LAN_TEST_URL (expected: blocked)"
+              echo "2) Internet on a port other than 80/443 http://portquiz.net:8080 (expected: 200)"
+              expect_open http://portquiz.net:8080
+              echo "3) Private network $LAN_TEST_URL (expected: blocked)"
               expect_blocked "$LAN_TEST_URL"
-              echo "3) k3s API on the node https://$NODE_IP:6443 (expected: blocked)"
+              echo "4) k3s API on the node https://$NODE_IP:6443 (expected: blocked)"
               expect_blocked "https://$NODE_IP:6443"
-              echo "4) k3s API through its Service https://kubernetes.default.svc (expected: blocked)"
+              echo "5) k3s API through its Service https://kubernetes.default.svc (expected: blocked)"
               expect_blocked https://kubernetes.default.svc
-              echo "5) Garage admin http://garage:3903 (expected: blocked)"
+              echo "6) Garage admin http://garage:3903 (expected: blocked)"
               expect_blocked http://garage:3903
               exit $fail
           securityContext:

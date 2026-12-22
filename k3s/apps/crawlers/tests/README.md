@@ -2,15 +2,15 @@
 
 End-to-end smoke tests, run as one-off Jobs. They are not listed in any `kustomization.yaml`. Each file uses `generateName`, so it is created with `kubectl create -f` (not `apply`) and every run gets a new name.
 
-The Jobs delete themselves 10 minutes after finishing (`ttlSecondsAfterFinished`), so read the logs before that. A Job that ends as `Failed` means a check did not pass. All of them are labeled `app.kubernetes.io/component: crawler`, so the NetworkPolicies treat them like a crawler, and they run with the same hardening as a crawler (UID/GID 1000, non-root, all capabilities dropped, default seccomp profile).
+The Jobs delete themselves 10 minutes after finishing (`ttlSecondsAfterFinished`), so read the logs before that. A Job that ends as `Failed` means a check did not pass. They need no special label: like any pod in the namespace, they get the `jobs-egress` rules. They run as UID/GID 1000, non-root, with all capabilities dropped and the default seccomp profile.
 
-`smoke-s3.yaml` and `smoke-postgres.yaml` read the shared, non-secret settings (endpoints, bucket, region, database and user) from the `crawler-env` ConfigMap, which must exist before they run. Only the credentials come straight from the Secrets.
+`smoke-s3.yaml` and `smoke-postgres.yaml` load the `crawler-env` ConfigMap and the `crawler-credentials` Secret with `envFrom`, the same way a job does. Both must exist before they run.
 
 | File | What it checks | Expected log |
 |------|----------------|--------------|
-| `smoke-s3.yaml` | Writes, lists and deletes an object in the bucket from `S3_BUCKET` (`raw`) with the AWS CLI. | Ends with `S3 OK`. |
-| `smoke-postgres.yaml` | Upserts and deletes a row in the `pages` table. | Shows the `id` and `url_hash`, ends with `Postgres OK`. |
-| `smoke-egress.yaml` | The internet is reachable and private destinations are blocked. | `200` on check 1, `blocked` on checks 2 to 5. Any `FAIL` line makes the Job end as `Failed`. |
+| `smoke-s3.yaml` | Writes, lists and deletes an object in the `raw` bucket with the AWS CLI. | Ends with `S3 OK`. |
+| `smoke-postgres.yaml` | Creates a temporary table and upserts a row into it. The table is dropped when the session ends, so nothing is left in the database. | Shows the `id`, ends with `Postgres OK`. |
+| `smoke-egress.yaml` | The internet is reachable on any port and private destinations are blocked. | `200` on checks 1 and 2, `blocked` on checks 3 to 6. Any `FAIL` line makes the Job end as `Failed`. |
 
 ## Running
 
@@ -27,9 +27,11 @@ kubectl create -f apps/crawlers/tests/smoke-postgres.yaml
 sed 's|REPLACE_LAN_TEST_URL|http://<private-ip>|' apps/crawlers/tests/smoke-egress.yaml | kubectl create -f -
 ```
 
-A `blocked` result only proves the policy works if the target is reachable without it. Pick a private address the node reaches directly, not one that another firewall already blocks, and use port 80 or 443 (e.g. `http://<private-ip>`). Those ports are open in `crawler-egress`, so check 2 is the one that proves the private ranges are excluded.
+A `blocked` result only proves the policy works if the target is reachable without it. Pick a private address the node reaches directly, not one that another firewall already blocks (e.g. `http://<private-ip>`). Every port is open to public addresses in `jobs-egress`, so check 3 is the one that proves the private ranges are excluded.
 
-Checks 3 and 4 make sure a crawler cannot reach the k3s API, directly on the node or through the `kubernetes` Service. They are always reachable from pods when no policy is in place.
+Check 2 uses [portquiz.net](http://portquiz.net), a public server that listens on every TCP port, to prove that ports other than 80 and 443 are open.
+
+Checks 4 and 5 make sure a job cannot reach the k3s API, directly on the node or through the `kubernetes` Service. They are always reachable from pods when no policy is in place.
 
 `blocked` shows curl's exit code: 28 (timeout) is what a dropped packet looks like. A name that does not resolve (exit 6) counts as a failure, since it means DNS is broken rather than the traffic being blocked.
 
@@ -37,8 +39,10 @@ Checks 3 and 4 make sure a crawler cannot reach the k3s API, directly on the nod
 
 - `garage` or `postgres` does not resolve: check the `allow-dns` policy from the `namespace-baseline` Component.
 - S3 signature errors: the region must be `garage`.
-- Pod stuck in `CreateContainerConfigError` with `configmap "crawler-env" not found`: the ConfigMap is not applied yet.
+- Pod stuck in `CreateContainerConfigError` with `configmap "crawler-env" not found` or `secret "crawler-credentials" not found`: the project root is not applied yet, or the Secret was not created.
 
 ## Image tags
 
-Kustomize does not process these files, so their image tags are pinned in each file. Keep the `postgres` tag in `smoke-postgres.yaml` equal to the server's tag in [`../kustomization.yaml`](../kustomization.yaml).
+Kustomize does not process these files, so their image tags are pinned in each file. Keep the `postgres` tag in `smoke-postgres.yaml` equal to the server's tag in [`../kustomization.yaml`](../kustomization.yaml), so the node does not download a second image.
+
+`amazon/aws-cli` is only used by `smoke-s3.yaml`. After the tests, it can be removed by running `sudo k3s crictl rmi amazon/aws-cli:2.44.6` on the node.

@@ -5,7 +5,6 @@ metadata:
   namespace: crawlers
   labels:
     app.kubernetes.io/name: smoke-s3
-    app.kubernetes.io/component: crawler
 spec:
   backoffLimit: 0
   ttlSecondsAfterFinished: 600
@@ -13,7 +12,6 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: smoke-s3
-        app.kubernetes.io/component: crawler
     spec:
       restartPolicy: Never
       securityContext:
@@ -31,27 +29,19 @@ spec:
               set -eu
               aws configure set default.s3.addressing_style path
               echo "smoke test $(date -u +%FT%TZ)" > /tmp/hello.txt
-              aws s3 cp /tmp/hello.txt s3://$S3_BUCKET/smoke-test/hello.txt
-              aws s3 ls s3://$S3_BUCKET/smoke-test/
-              aws s3 rm s3://$S3_BUCKET/smoke-test/hello.txt
+              aws s3 cp /tmp/hello.txt s3://raw/smoke-test/hello.txt
+              aws s3 ls s3://raw/smoke-test/
+              aws s3 rm s3://raw/smoke-test/hello.txt
               echo "S3 OK"
           envFrom:
             - configMapRef:
                 name: crawler-env
+            - secretRef:
+                name: crawler-credentials
+          env:
+            - name: HOME
+              value: /tmp
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
-          env:
-            - name: HOME
-              value: /tmp
-            - name: AWS_ACCESS_KEY_ID
-              valueFrom:
-                secretKeyRef:
-                  name: garage-secrets
-                  key: GARAGE_DEFAULT_ACCESS_KEY
-            - name: AWS_SECRET_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: garage-secrets
-                  key: GARAGE_DEFAULT_SECRET_KEY
