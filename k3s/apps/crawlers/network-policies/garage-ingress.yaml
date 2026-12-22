@@ -10,9 +10,7 @@ spec:
     - Ingress
   ingress:
     - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/component: crawler
+        - podSelector: {}
       ports:
         - protocol: TCP
           port: 3900

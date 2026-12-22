@@ -4,4 +4,4 @@ kind: Kustomization
 resources:
   - garage-ingress.yaml
   - postgres-ingress.yaml
-  - crawler-egress.yaml
+  - jobs-egress.yaml
