@@ -99,6 +99,7 @@ data:
     metadata:
       name: helper-pod
     spec:
+      automountServiceAccountToken: false
       priorityClassName: system-node-critical
       tolerations:
         - key: node.kubernetes.io/disk-pressure
