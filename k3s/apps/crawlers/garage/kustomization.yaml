@@ -10,7 +10,7 @@ labels:
 resources:
   - meta-pvc.yaml
   - data-pvc.yaml
-  - deployment.yaml
+  - statefulset.yaml
   - service.yaml
 
 configMapGenerator:

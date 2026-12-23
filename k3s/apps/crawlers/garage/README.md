@@ -10,7 +10,7 @@
 | `garage.toml` | Garage configuration. Turned into the `garage-config` ConfigMap by `configMapGenerator`. |
 | `meta-pvc.yaml` | `garage-meta`: 2Gi on `local-path` (SSD) for the metadata database. |
 | `data-pvc.yaml` | `garage-data`: 50Gi on `local-path-hdd` (HDD) for object data. local-path does not enforce the requested size. |
-| `deployment.yaml` | The Garage server. |
+| `statefulset.yaml` | The Garage server. |
 | `service.yaml` | `garage` Service: S3 API on port 3900, admin API and web UI on port 3903. |
 
 ## How it is set up
@@ -29,7 +29,7 @@
 - **Resources.** Requests 50m CPU and 128Mi memory. The 1Gi memory limit sits well above the expected use, given the 64MiB block buffer and a metadata cache the kernel can free. There is no CPU limit: a container at its CPU limit only gets slower, so a cap gains nothing.
 - **Readiness.** The pod is ready when `GET /health` on the admin port returns 200, which Garage only does once the node can serve requests. The endpoint needs no token.
 - **Hardening.** Runs as UID/GID 1000, non-root, with a read-only root filesystem, all capabilities dropped and the default seccomp profile. Garage only writes to its two volumes.
-- **`Recreate` strategy.** The volumes are ReadWriteOnce, so the old pod must stop before the new one starts.
+- **StatefulSet.** Two Garage processes must never share the same metadata and data directories: a StatefulSet only creates the replacement pod after the old one is completely gone, even when the pod is deleted by hand. A Deployment does not guarantee that, and `ReadWriteOnce` does not prevent it either, since it limits a volume to one node, not to one pod. The PVCs are declared in `meta-pvc.yaml` and `data-pvc.yaml` instead of `volumeClaimTemplates`, since there is a single replica. `serviceName` points at the regular `garage` Service because nothing needs a per-pod DNS name. If an update leaves the pod failing to start, fix the manifest, apply it and delete the pod by hand: a StatefulSet does not replace a broken pod on its own.
 - The image has no shell, so there is no terminal into the pod.
 
 ## Admin web UI
@@ -51,5 +51,5 @@ The jobs can then create and use buckets of their own.
 
 ## Risks
 
-- Deleting the `garage-data` PVC deletes every object. Deleting `garage-meta` loses the metadata. Deleting only the Deployment is safe.
+- Deleting the `garage-data` PVC deletes every object. Deleting `garage-meta` loses the metadata. Deleting only the StatefulSet is safe.
 - With `replication_factor = 1` there is no redundancy: back up anything important.

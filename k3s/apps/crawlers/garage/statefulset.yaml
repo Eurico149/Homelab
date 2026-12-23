@@ -1,11 +1,10 @@
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: garage
 spec:
+  serviceName: garage
   replicas: 1
-  strategy:
-    type: Recreate
   template:
     spec:
       securityContext:
