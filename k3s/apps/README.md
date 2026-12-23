@@ -17,7 +17,7 @@ One folder per project. The folder name is also the namespace name, and everythi
     ├── kustomization.yaml
     ├── <config file>
     ├── pvc.yaml
-    ├── deployment.yaml
+    ├── statefulset.yaml   (or deployment.yaml if it keeps no data)
     └── service.yaml
 ```
 
