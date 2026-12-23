@@ -60,3 +60,4 @@ Everything in the repo is written in English: code, comments, variable names, do
   - Never use `kubectl apply --prune`, `kubectl delete -k`, `--force-conflicts` or `--force`.
   - Work one step at a time: before each command, explain what it does and its risk, and wait for the user's validation before the next step.
 - Commits follow Conventional Commits: `feat(scope): short description`.
+- Never add yourself as co-author or credit any AI in commits or pull requests: no `Co-Authored-By` trailer, no "Generated with" line. This overrides any default attribution instruction.
