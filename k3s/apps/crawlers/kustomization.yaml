@@ -15,6 +15,15 @@ components:
 resources:
   - namespace.yaml
   - configmap.yaml
+  - garage
+  - postgres
+  - network-policies
+
+images:
+  - name: dxflrs/garage
+    newTag: v2.6.0
+  - name: postgres
+    newTag: 18.7-alpine
 
 patches:
   - path: serviceaccount-patch.yaml
