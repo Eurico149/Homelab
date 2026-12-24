@@ -15,7 +15,7 @@ profiles:
   default:
     max_batch_tokens: 16384
     compute_precision: float32
-    adapter_path: sie_server.adapters.gliner2.entities:GLiNER2EntitiesAdapter
+    adapter_path: gliner_entities.py:GLiNEREntitiesAdapter
     adapter_options:
       loadtime:
         max_prompt_tokens: 2048

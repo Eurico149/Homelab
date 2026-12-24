@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ctypes
 import re
 from typing import Any, ClassVar
 
@@ -27,6 +28,10 @@ class EmbeddingGemma2ImageAdapter(PyTorchEmbeddingTF5Adapter):
     def load(self, device: str) -> None:
         super().load(device)
         self._processor = AutoProcessor.from_pretrained(self._model_name_or_path, revision=self._revision)
+
+    def unload(self) -> None:
+        super().unload()
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
 
     def encode(
         self,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ctypes
 from typing import Any, ClassVar
 
 import torch
@@ -65,6 +66,10 @@ class JinaV5Adapter(BaseAdapter):
                 revision=self._revision,
             )
         self._model = model.to(device).eval()
+
+    def unload(self) -> None:
+        super().unload()
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
 
     def encode(
         self,

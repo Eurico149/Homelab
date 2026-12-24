@@ -16,6 +16,7 @@ configMapGenerator:
   - name: sie-models
     files:
       - models/fastino__gliner2.5-multi-v1.yaml
+      - models/gliner_entities.py
       - models/google__embeddinggemma-2.yaml
       - models/embeddinggemma2_image.py
       - models/jinaai__jina-embeddings-v5-text-nano.yaml

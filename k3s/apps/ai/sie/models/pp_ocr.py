@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ctypes
 from typing import Any, ClassVar
 
 import cv2
@@ -80,6 +81,10 @@ class PPOCRAdapter(BaseAdapter):
         self._rec_processor = AutoImageProcessor.from_pretrained(**rec)
         self._rec_model = AutoModelForTextRecognition.from_pretrained(**rec, dtype=dtype).to(device).eval()
         self._model = AutoModelForObjectDetection.from_pretrained(**det, dtype=dtype).to(device).eval()
+
+    def unload(self) -> None:
+        super().unload()
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
 
     def extract(
         self,

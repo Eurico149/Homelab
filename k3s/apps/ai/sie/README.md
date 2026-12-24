@@ -17,7 +17,7 @@
 - **Image variant.** `cpu-transformers5` is the CPU image with Transformers 5. SIE ships each group of models in a separate image, with a bundle file that lists the adapters of that group.
 - **Models.** `--models-dir=/models` replaces the catalog built into the image, so the server only offers the models in the ConfigMap. Changing a model file changes the ConfigMap name, which restarts the pod.
 - **Our own adapters.** With a bundle active, SIE drops every model whose adapter is not in it, including ours. An empty `SIE_BUNDLE` turns the bundle off, and `--models` lists the models to offer instead. A model missing from `--models` is not served.
-- **Idle unload.** `SIE_IDLE_EVICT_S=1800` unloads a model after 30 minutes without requests. The server process itself, with Python and PyTorch, stays in memory.
+- **Idle unload.** `SIE_IDLE_EVICT_S=1800` unloads a model after 30 minutes without requests. The server process itself, with Python and PyTorch, stays in memory. PyTorch frees the weights, but the C library keeps much of that memory for the process, so every adapter in [`models/`](models/) calls `malloc_trim` when it unloads to return it to the system. `kubectl top` still shows more than the process uses, because it counts the model files Linux keeps cached from disk. That cache is given up when something else needs the memory.
 - **Authentication.** `SIE_AUTH_MODE=none` is explicit because SIE otherwise requires a token when it listens on the network. Access is controlled by [`../network-policies/`](../network-policies/).
 - **Telemetry.** `SIE_TELEMETRY_DISABLED=1` stops the anonymous usage reports, which this image sends by default.
 - **Threads.** `SIE_TORCH_NUM_THREADS` should match the node's CPU count. SIE otherwise uses half of it.

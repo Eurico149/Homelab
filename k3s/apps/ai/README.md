@@ -1,6 +1,6 @@
 # ai
 
-AI models behind a single HTTP API, for jobs in other namespaces. The server is [SIE](https://github.com/superlinked/sie) (Superlinked Inference Engine). It loads each model on the first request that names it and unloads it after 30 minutes without use, so idle models take no memory. Everything runs in the `ai` namespace.
+AI models behind a single HTTP API, for jobs in other namespaces. The server is [SIE](https://github.com/superlinked/sie) (Superlinked Inference Engine). It loads each model on the first request that names it and unloads it after 30 minutes without use, which gives most of their memory back: with the four models here, the server process goes from about 5 GB to under 1 GB. Everything runs in the `ai` namespace.
 
 ## Files
 
