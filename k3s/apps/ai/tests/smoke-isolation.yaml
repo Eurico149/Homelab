@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: smoke-isolation-
+  namespace: default
+  labels:
+    app.kubernetes.io/name: smoke-isolation
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smoke-isolation
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: curlimages/curl:8.24.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              rc=0
+              curl -sS -o /dev/null -m 5 http://sie.ai.svc.cluster.local:8080/healthz || rc=$?
+              if [ "$rc" = 28 ]; then echo "blocked (curl exit $rc)"; echo "ISOLATION OK"
+              else echo "FAIL: expected a timeout (28), got curl exit $rc"; exit 1; fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

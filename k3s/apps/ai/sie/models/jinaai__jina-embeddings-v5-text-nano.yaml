@@ -1,0 +1,25 @@
+sie_id: jinaai/jina-embeddings-v5-text-nano
+hf_id: jinaai/jina-embeddings-v5-text-nano
+hf_revision: 8a7f00aac812071b69403df470f1038ec85f8925
+inputs:
+  text: true
+  image: false
+  audio: false
+  video: false
+tasks:
+  encode:
+    dense:
+      dim: 768
+    sparse: null
+    multivector: null
+  score: null
+  extract: null
+max_sequence_length: 8192
+profiles:
+  default:
+    max_batch_tokens: 16384
+    compute_precision: float32
+    adapter_path: jina_v5.py:JinaV5Adapter
+    adapter_options:
+      loadtime: {}
+      runtime: {}

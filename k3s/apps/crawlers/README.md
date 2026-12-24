@@ -8,7 +8,7 @@ This folder only holds what the jobs share. The Jobs and CronJobs themselves are
 
 Every pod in the namespace gets, without declaring anything:
 
-- access to Garage (3900), Postgres (5432) and public internet addresses on any port, with the local network, the node and the Kubernetes API blocked (see [`network-policies/`](network-policies/));
+- access to Garage (3900), Postgres (5432), the AI model API of the [`ai`](../ai/) project (8080) and public internet addresses on any port, with the local network, the node and the Kubernetes API blocked (see [`network-policies/`](network-policies/));
 - no incoming connections from other pods;
 - no Kubernetes API token;
 - the `ghcr-pull` Secret to pull private images from GHCR;
@@ -55,7 +55,7 @@ The `crawler` Postgres user is a superuser and the database starts empty, so eac
 |------|-------------|
 | `kustomization.yaml` | Entry point. Sets the `crawlers` namespace and common labels, includes the shared [`namespace-baseline`](../../components/namespace-baseline/) Component (default limits, default-deny and DNS rules, no API token in pods, Pod Security warnings), pins every image tag under `images` and lists the components to apply. |
 | `namespace.yaml` | The `crawlers` namespace. |
-| `configmap.yaml` | `crawler-env`: the Garage and Postgres addresses, region, database and user, under the variable names S3 and Postgres libraries read on their own. Jobs load it with `envFrom`. |
+| `configmap.yaml` | `crawler-env`: the Garage and Postgres addresses, region, database and user, under the variable names S3 and Postgres libraries read on their own, plus `SIE_BASE_URL`, the address of the AI model API (see [`ai`](../ai/README.md#calling-the-api)). Jobs load it with `envFrom`. |
 | `serviceaccount-patch.yaml` | Adds the `ghcr-pull` image pull Secret to the namespace's `default` ServiceAccount, which the baseline already creates without an API token. Every pod in the namespace can then pull private images from GHCR without declaring it. |
 | `secrets.example.yaml` | Template for the Secrets, with placeholders only. Not applied by Kustomize. |
 | [`garage/`](garage/) | S3-compatible object storage. |

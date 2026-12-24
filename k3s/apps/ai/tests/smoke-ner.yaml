@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: smoke-ner-
+  namespace: crawlers
+  labels:
+    app.kubernetes.io/name: smoke-ner
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smoke-ner
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: curlimages/curl:8.24.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              echo "Models:"
+              curl -sS --fail-with-body -m 10 "$SIE_BASE_URL/v1/models"
+              echo
+              echo "Extracting entities (the first run downloads the model)"
+              curl -sS --fail-with-body --retry 100 --retry-delay 10 --retry-max-time 1200 \
+                -o /tmp/out.json \
+                -H 'Content-Type: application/json' -H 'Accept: application/json' \
+                -d '{"items":[{"text":"Ada joined Acme in London."}],"params":{"labels":["person","organization","location"]}}' \
+                "$SIE_BASE_URL/v1/extract/fastino/gliner2.5-multi-v1" || { cat /tmp/out.json; exit 1; }
+              cat /tmp/out.json
+              echo
+              grep -q London /tmp/out.json
+              echo "NER OK"
+          envFrom:
+            - configMapRef:
+                name: crawler-env
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

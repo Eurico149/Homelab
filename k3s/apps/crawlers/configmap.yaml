@@ -10,3 +10,4 @@ data:
   PGPORT: "5432"
   PGDATABASE: crawler
   PGUSER: crawler
+  SIE_BASE_URL: http://sie.ai.svc.cluster.local:8080

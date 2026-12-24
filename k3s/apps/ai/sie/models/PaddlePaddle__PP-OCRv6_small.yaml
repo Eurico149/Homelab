@@ -1,0 +1,24 @@
+sie_id: PaddlePaddle/PP-OCRv6_small
+hf_id: PaddlePaddle/PP-OCRv6_small_det_safetensors
+hf_revision: eae2ee920a39fb3087637d3dbb58df1896ec1f24
+inputs:
+  text: false
+  image: true
+  audio: false
+  video: false
+tasks:
+  encode: null
+  score: null
+  extract: {}
+max_sequence_length: 4096
+profiles:
+  default:
+    max_batch_tokens: 16384
+    compute_precision: float32
+    adapter_path: pp_ocr.py:PPOCRAdapter
+    adapter_options:
+      loadtime:
+        rec_model: PaddlePaddle/PP-OCRv6_small_rec_safetensors
+        rec_revision: fe049fb103f57443fe8840c54ed06b702f3c1de5
+        max_side: 2048
+      runtime: {}

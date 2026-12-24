@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: smoke-ocr-
+  namespace: crawlers
+  labels:
+    app.kubernetes.io/name: smoke-ocr
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smoke-ocr
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: curlimages/curl:8.24.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              curl -sS --fail-with-body --retry 100 --retry-delay 10 --retry-max-time 1200 \
+                -o /tmp/out.json \
+                -H 'Content-Type: application/json' -H 'Accept: application/json' \
+                -d '{"items":[{"images":[{"data":"iVBORw0KGgoAAAANSUhEUgAAASwAAAA8AQAAAAD0p7r3AAABgUlEQVR42u2Vu2obQRSGv10NyRYu1l0CDhrwC7iUweApUvhxVKY8kMaNwW+QR8kIbLKPsbFVqDGWQiDaZHZOCq2ILiPFlSv9zQyHj/9cZobJlBdolvMiHbAD9sqY7batW6wj2xqoaGSvm5v+bMEz2ZtU+59mc0Go01jPL1brcoOC2+sWORnnHvQoiXkIi9oAouNsA7sxM8bNx1buXVN08bCdNMSCetKCqye/AaqsRjLZwJpfYB7nov3p4zM9AWjWCzZAjry9MgbslSmAMfBj+7CMMfgq99G5CgEPa0Nb6XRReihNtzfbWEHuuc3qIBcCIECVdrtdOa2yQzdaWNF3c0m0QJlyy/5V7AgO1CaTLsN9FeYCcXQu/7m9s92XfLgSemCgp/ot5RbdUC1S0Qp3u90GXdfDANcJbDkQqaLDFwWiJSfRpd0CIZBzPZgTLTHscLN8KMLnUf/9cQwj81Ro2i3jXQ/Elm8Ajnrb722pr6p/VC9VVfWLrmuaHf6sA/aK2F+fYqKxrU8jrQAAAABJRU5ErkJggg==","format":"png"}]}]}' \
+                "$SIE_BASE_URL/v1/extract/PaddlePaddle/PP-OCRv6_small" || { cat /tmp/out.json; exit 1; }
+              cat /tmp/out.json
+              echo
+              grep -q "Invoice 2041" /tmp/out.json
+              echo "OCR OK"
+          envFrom:
+            - configMapRef:
+                name: crawler-env
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

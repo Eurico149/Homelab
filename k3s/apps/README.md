@@ -4,6 +4,7 @@ One folder per project. The folder name is also the namespace name, and everythi
 
 | Folder | Description |
 |--------|-------------|
+| [`ai/`](ai/) | AI models behind a single HTTP API, loaded on demand and unloaded when idle. |
 | [`crawlers/`](crawlers/) | Shared infrastructure for web scraping jobs: Garage (S3-compatible object storage) and PostgreSQL. |
 
 ## Project layout

@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: smoke-image-
+  namespace: crawlers
+  labels:
+    app.kubernetes.io/name: smoke-image
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smoke-image
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: curl
+          image: curlimages/curl:8.24.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              curl -sS --fail-with-body --retry 100 --retry-delay 10 --retry-max-time 1200 \
+                -o /tmp/out.json \
+                -H 'Content-Type: application/json' -H 'Accept: application/json' \
+                -d '{"items":[{"images":[{"data":"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgAQMAAADYVuV7AAAABlBMVEX/////AADrWueTAAAAvElEQVR42u2SMQ6DMBAExwYpFCko04WnwE/yVD8hT8gTKBFCuRR7BikmBUWq5AprV+tdn3UH/1Jdlw0Hs7SSk9kIEAEucF7JDSrwIwEhSQkA/eZXQgQa/IhAC1DntFwR6DKIOSj4O+orpMIThPoyzXlXKrVQu9PBR9IINUc8XyST0HTE45MeS+Up9CgVE0pvSrVOepCSQJejcpRZtDOC+oj4HyYnM8DdieXNqvJwh3VfzZb9HZ3l39nr36sXoCQtcyGUUCIAAAAASUVORK5CYII=","format":"png"}]}],"params":{"options":{"image_tokens":70}}}' \
+                "$SIE_BASE_URL/v1/encode/google/embeddinggemma-2" || { cat /tmp/out.json; exit 1; }
+              head -c 300 /tmp/out.json
+              echo
+              grep -q '"dense"' /tmp/out.json
+              echo "IMAGE OK"
+          envFrom:
+            - configMapRef:
+                name: crawler-env
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

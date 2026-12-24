@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: sie
+spec:
+  serviceName: sie
+  replicas: 1
+  template:
+    spec:
+      enableServiceLinks: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: sie
+          image: ghcr.io/superlinked/sie-server
+          args:
+            - serve
+            - --host=0.0.0.0
+            - --port=8080
+            - --models-dir=/models
+            - --device=cpu
+            - --models=fastino/gliner2.5-multi-v1,google/embeddinggemma-2,jinaai/jina-embeddings-v5-text-nano,PaddlePaddle/PP-OCRv6_small
+          env:
+            - name: SIE_BUNDLE
+              value: ""
+            - name: SIE_AUTH_MODE
+              value: "none"
+            - name: SIE_TELEMETRY_DISABLED
+              value: "1"
+            - name: SIE_IDLE_EVICT_S
+              value: "1800"
+            - name: SIE_TORCH_NUM_THREADS
+              value: "3"
+            - name: MALLOC_ARENA_MAX
+              value: "2"
+            - name: PYTHONFAULTHANDLER
+              value: "1"
+            - name: HOME
+              value: /scratch
+            - name: TMPDIR
+              value: /scratch
+            - name: SIE_IPC_SOCKET_PATH
+              value: /scratch/sie-ipc.sock
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 1Gi
+            limits:
+              memory: 8Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: models
+              mountPath: /models
+              readOnly: true
+            - name: cache
+              mountPath: /app/.cache
+            - name: scratch
+              mountPath: /scratch
+      volumes:
+        - name: models
+          configMap:
+            name: sie-models
+        - name: cache
+          persistentVolumeClaim:
+            claimName: sie-cache
+        - name: scratch
+          emptyDir: {}

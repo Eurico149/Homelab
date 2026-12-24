@@ -1,0 +1,35 @@
+sie_id: google/embeddinggemma-2
+hf_id: google/embeddinggemma-2
+hf_revision: f9972ac22e696a105c482202646979e33e4b5a1e
+inputs:
+  text: true
+  image: true
+  audio: false
+  video: false
+tasks:
+  encode:
+    dense:
+      dim: 768
+    sparse: null
+    multivector: null
+  score: null
+  extract: null
+max_sequence_length: 8192
+profiles:
+  default:
+    max_batch_tokens: 16384
+    compute_precision: float32
+    adapter_path: embeddinggemma2_image.py:EmbeddingGemma2ImageAdapter
+    adapter_options:
+      loadtime:
+        pooling: mean
+        config_overrides:
+          audio_config: null
+        dense_dim_field: text_config.embedding_dim
+        matryoshka_dims: [128, 256, 512, 768]
+        float16_overflows: true
+      runtime:
+        normalize: true
+        pooling: mean
+        query_template: 'task: search result | query: {text}'
+        doc_template: 'title: none | text: {text}'

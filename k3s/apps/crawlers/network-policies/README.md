@@ -8,7 +8,7 @@ The namespace already denies all traffic except DNS through the shared [`namespa
 |------|--------|--------|
 | `garage-ingress.yaml` | `garage-ingress` | Any pod in the namespace reaches Garage's S3 API (3900). The admin port (3903) is only reachable through port-forward. |
 | `postgres-ingress.yaml` | `postgres-ingress` | Any pod in the namespace reaches Postgres (5432). |
-| `jobs-egress.yaml` | `jobs-egress` | Every pod except Garage and Postgres can reach Garage (3900), Postgres (5432) and public internet addresses on any port and protocol. Private and special ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16`) are excluded, which blocks the local network, the node and the Kubernetes API. |
+| `jobs-egress.yaml` | `jobs-egress` | Every pod except Garage and Postgres can reach Garage (3900), Postgres (5432), the AI model API of the [`ai`](../../ai/) project (8080) and public internet addresses on any port and protocol. Private and special ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10`, `169.254.0.0/16`) are excluded, which blocks the local network, the node and the Kubernetes API. |
 
 ## How `jobs-egress` selects pods
 
