@@ -22,14 +22,15 @@ spec:
           type: RuntimeDefault
       containers:
         - name: psql
-          image: postgres:18.7-alpine
+          image: pgvector/pgvector:1.0.0-pg18-trixie
           command: ["/bin/sh", "-c"]
           args:
             - |
               set -eu
               psql -v ON_ERROR_STOP=1 <<'SQL'
-              CREATE TEMP TABLE smoke (id int PRIMARY KEY, data jsonb);
-              INSERT INTO smoke VALUES (1, '{"ok": true}') ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data RETURNING id;
+              CREATE TEMP TABLE smoke (id int PRIMARY KEY, data jsonb, embedding vector(3));
+              INSERT INTO smoke VALUES (1, '{"ok": true}', '[1,2,3]') ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data RETURNING id;
+              SELECT id, embedding <=> '[1,2,3]' AS distance FROM smoke WHERE data @> '{"ok": true}' ORDER BY distance LIMIT 1;
               SQL
               echo "Postgres OK"
           envFrom:

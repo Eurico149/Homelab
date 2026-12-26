@@ -1,6 +1,6 @@
 # crawlers
 
-Shared infrastructure for web scraping jobs: Garage (S3-compatible object storage) for raw files and PostgreSQL for structured data. Everything runs in the `crawlers` namespace.
+Shared infrastructure for web scraping jobs: Garage (S3-compatible object storage) for raw files and PostgreSQL for structured data, JSON and vectors. Everything runs in the `crawlers` namespace.
 
 ## How it works
 
@@ -59,7 +59,7 @@ The `crawler` Postgres user is a superuser and the database starts empty, so eac
 | `serviceaccount-patch.yaml` | Adds the `ghcr-pull` image pull Secret to the namespace's `default` ServiceAccount, which the baseline already creates without an API token. Every pod in the namespace can then pull private images from GHCR without declaring it. |
 | `secrets.example.yaml` | Template for the Secrets, with placeholders only. Not applied by Kustomize. |
 | [`garage/`](garage/) | S3-compatible object storage. |
-| [`postgres/`](postgres/) | PostgreSQL database. |
+| [`postgres/`](postgres/) | PostgreSQL database, with pgvector. |
 | [`network-policies/`](network-policies/) | Network rules that open the traffic the jobs need. |
 | [`tests/`](tests/) | End-to-end smoke test Jobs. Not applied by Kustomize. |
 
@@ -71,7 +71,7 @@ Components are rolled out one at a time, checking each one before the next. `kus
 |------|----------------------|-------------------|
 | 1 | `namespace.yaml` and `configmap.yaml`, with `serviceaccount-patch.yaml` under `patches` (the `namespace-baseline` Component is already in `components`) | |
 | 2 | `garage` | `dxflrs/garage`, tag `v2.6.0` |
-| 3 | `postgres` | `postgres`, tag `18.7-alpine` |
+| 3 | `postgres`, then [enable pgvector](postgres/README.md#enabling-pgvector) | `pgvector/pgvector`, tag `1.0.0-pg18-trixie` |
 | 4 | `network-policies` | |
 | 5 | Run the smoke tests in [`tests/`](tests/) (not added to `resources`) | |
 

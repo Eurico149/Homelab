@@ -9,13 +9,13 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
-        runAsUser: 70
-        runAsGroup: 70
+        runAsUser: 999
+        runAsGroup: 999
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: postgres
-          image: postgres
+          image: pgvector/pgvector
           args:
             - "-c"
             - "shared_buffers=128MB"

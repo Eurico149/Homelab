@@ -22,8 +22,8 @@ resources:
 images:
   - name: dxflrs/garage
     newTag: v2.6.0
-  - name: postgres
-    newTag: 18.7-alpine
+  - name: pgvector/pgvector
+    newTag: 1.0.0-pg18-trixie
 
 patches:
   - path: serviceaccount-patch.yaml
