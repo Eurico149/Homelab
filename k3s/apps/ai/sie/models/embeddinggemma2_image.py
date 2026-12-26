@@ -15,7 +15,8 @@ from sie_server.core.inference_output import EncodeOutput
 from sie_server.types.inputs import InvalidInputError, decode_image
 
 MODEL_INPUTS = ("input_ids", "attention_mask", "pixel_values", "image_position_ids")
-IMAGE_TOKENS = (70, 140, 280)
+IMAGE_TOKENS = (70, 140, 280, 560)
+DEFAULT_IMAGE_TOKENS = 280
 
 
 class EmbeddingGemma2ImageAdapter(PyTorchEmbeddingTF5Adapter):
@@ -46,7 +47,7 @@ class EmbeddingGemma2ImageAdapter(PyTorchEmbeddingTF5Adapter):
         self._check_loaded()
         opts = options or {}
         dim = self._resolve_truncate_dim(opts.get("truncate_dim")) or self._dense_dim
-        image_tokens = opts.get("image_tokens", IMAGE_TOKENS[-1])
+        image_tokens = opts.get("image_tokens", DEFAULT_IMAGE_TOKENS)
         if image_tokens not in IMAGE_TOKENS:
             raise InvalidInputError(f"options.image_tokens must be one of {IMAGE_TOKENS}, got {image_tokens!r}")
         rows: list[Any] = [None] * len(items)

@@ -19,7 +19,7 @@ Options go in `params.options`. An invalid value returns `400`.
 | Jina | `is_query` | `true` for the search text, `false` (default) for the documents |
 | Jina | `truncate_dim` | 32, 64, 128, 256, 512 or 768 (default) |
 | EmbeddingGemma 2 | `is_query` | `true` for a text that searches for images or documents. Ignored for images. |
-| EmbeddingGemma 2 | `image_tokens` | 70, 140 or 280 (default). Fewer tokens are faster and keep less detail. |
+| EmbeddingGemma 2 | `image_tokens` | 70, 140, 280 (default) or 560. Fewer tokens are faster and keep less detail. |
 | EmbeddingGemma 2 | `truncate_dim` | 128, 256, 512 or 768 (default) |
 
 ## Adapters

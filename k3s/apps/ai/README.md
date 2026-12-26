@@ -65,6 +65,6 @@ The `crawlers` project also has to be applied, since its `jobs-egress` policy an
 ## Known limitations
 
 - **One pod for every model.** If it runs out of memory, all models go down until it restarts.
-- **CPU only.** Text generation models need SIE's GPU image. Image embeddings are the slowest: on 3 cores of an older desktop CPU with AVX2, one image takes about 2 seconds with `image_tokens` at 70 and 8 seconds at 280, and longer when other models are busy.
+- **CPU only.** Text generation models need SIE's GPU image. Image embeddings are the slowest: on 3 cores of an older desktop CPU with AVX2, one image takes about 2 seconds with `image_tokens` at 70, 8 seconds at 280 and 19 seconds at 560, and longer when other models are busy.
 - **Virtual machines.** Use the `host` CPU type for the VM. Generic types make most models about three times slower, even `x86-64-v3`, which has AVX2: the math library PyTorch uses (Intel MKL) picks its code by CPU model, and falls back to SSE4.2 on a model it does not know. To check, run any PyTorch matrix multiplication in the pod with `MKL_VERBOSE=1` and look for `AVX2` in the output.
 - **No authentication.** Any pod in an allowed namespace can use every model.
